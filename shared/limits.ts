@@ -10,10 +10,17 @@ export const TELEGRAM_VIDEO = {
   bytes: 256_000,
 };
 
+/* Telegram's size limit for a still sticker. */
+export const TELEGRAM_STILL = {
+  bytes: 512_000,
+};
+
 /* Caps on incoming files, so a huge or broken file cannot freeze the page. */
 export const INPUT = {
   bytes: 10_000_000,
   side: 2048,
+  /* A single picture can be larger, such as a photo. */
+  stillSide: 8192,
   frames: 300,
 };
 

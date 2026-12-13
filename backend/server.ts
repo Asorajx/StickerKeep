@@ -3,6 +3,7 @@ import { detectType } from '../shared/format.ts';
 import { parsePackName, type PackInfo } from '../shared/pack.ts';
 import { detectFormat } from './lib.ts';
 import { getSet, type Api } from './publish.ts';
+import { createPublisher } from './publishing.ts';
 import type { createDownload, Sticker, StickerSet } from './telegram.ts';
 
 const PREVIEW_BYTES = 1_000_000;
@@ -13,7 +14,8 @@ const format = (sticker: Sticker) => (sticker.is_video ? 'video' : sticker.is_an
 /* An animated (TGS) sticker cannot be drawn by the page, so its still thumbnail is shown. */
 const previewId = (sticker: Sticker) => (sticker.is_animated ? sticker.thumbnail?.file_id : sticker.file_id);
 
-export function createPackServer(api: Api, download: ReturnType<typeof createDownload>) {
+export function createPackServer(api: Api, download: ReturnType<typeof createDownload>, owner = 0) {
+  const publish = createPublisher(api, owner);
   const cache = new Map<string, { at: number; set: Promise<StickerSet | null> }>();
 
   /* Every preview needs its pack, so one reply is shared for a short time. */
@@ -48,6 +50,11 @@ export function createPackServer(api: Api, download: ReturnType<typeof createDow
 
     if (request.headers.host !== `127.0.0.1:${request.socket.localPort}` || (site && site !== 'same-origin' && site !== 'none')) {
       return fail(response, 403, 'Not allowed.');
+    }
+
+    /* Publishing changes things, so the browser must say the request came from this app's own page. */
+    if (request.method === 'POST' && request.url === '/api/publish') {
+      return site === 'same-origin' && request.headers['content-type'] === 'application/json' ? publish(request, response) : fail(response, 403, 'Not allowed.');
     }
 
     if (request.method !== 'GET') {

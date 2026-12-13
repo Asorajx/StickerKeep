@@ -42,13 +42,13 @@ Update `assets/licenses/THIRD_PARTY_LICENSES.txt` when software that ships with 
 
 ## Pages
 
-- `index.html` is the app. It converts files and imports Telegram packs into one pack. Importing needs the local server.
+- `index.html` is the app. It converts files, imports Telegram packs and publishes a pack. Importing and publishing need the local server.
 - `keepi.html` previews the mascot's moods and colours. It is served by `npm run dev` and is not part of the build.
 - `drop.html` is a temporary page that shows what the browser receives from a drag and drop. It is to be removed before release.
 
 ## Local server
 
-The app reads Telegram through a server on your computer, which holds the bot token. It listens only on `127.0.0.1` and refuses requests from other websites.
+The app reads and publishes through a server on your computer, which holds the bot token. It listens only on `127.0.0.1` and refuses requests from other websites.
 
 Make a settings file named `.stickerkeep.env` in your user folder, as described in [poc/README.md](../poc/README.md). Then start both servers:
 
@@ -56,7 +56,9 @@ Make a settings file named `.stickerkeep.env` in your user folder, as described 
 npm run dev
 ```
 
-Open `http://localhost:5173`. The local server restarts by itself when its code changes. Without a settings file, only converting works.
+Publishing also needs `OWNER_ID` in the settings file. The pack is made under that Telegram account, which must have sent `/start` to the bot. Every published pack is public to anyone with its link.
+
+Open `http://localhost:5173`. The local server restarts by itself when its code changes. Without a settings file, only converting works, and without `OWNER_ID`, publishing is refused.
 
 ## Telegram tests
 

@@ -111,13 +111,35 @@ input::placeholder {
   outline-offset: 2px;
 }
 
+/* Scrollbars are drawn like the buttons. */
+::-webkit-scrollbar {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+::-webkit-scrollbar-track {
+  margin: 0.75rem 0;
+}
+
+::-webkit-scrollbar-thumb {
+  border: var(--line);
+  border-radius: 1rem;
+  background: var(--fill);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
 #status,
-#file-status {
+#file-status,
+#publish-status {
   font-weight: 700;
 }
 
 #status.error,
-#file-status.error {
+#file-status.error,
+#publish-status.error {
   color: var(--danger);
 }
 
@@ -321,6 +343,8 @@ h1 span {
   top: 1rem;
   max-height: calc(100vh - 2rem);
   overflow-y: auto;
+  /* A focused sticker is never left under the pinned button. */
+  scroll-padding-bottom: 6rem;
 }
 
 #import {
@@ -336,7 +360,8 @@ h1 span {
 }
 
 #status:empty,
-#file-status:empty {
+#file-status:empty,
+#publish-status:empty {
   margin: 0;
 }
 
@@ -355,6 +380,34 @@ h1 span {
 #keepi .keepi {
   display: block;
   transition: width 0.3s, height 0.3s;
+}
+
+/* There is nothing to publish until the pack has a sticker. */
+.builder:not(:has(#picked li)) .publish-bar {
+  display: none;
+}
+
+/* Publish stays at the bottom of the box while the stickers scroll behind it. */
+.publish-bar {
+  position: sticky;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  bottom: -1rem;
+  margin: 0 -1rem -1rem;
+  padding: 0.75rem 1rem 1rem;
+  border-top: var(--line);
+  background: var(--surface);
+  /* The button's effects layer is larger than the bar and would add empty space to scroll into. */
+  overflow: clip;
+  overflow-clip-margin: 1rem;
+}
+
+/* The message sits beside the button, and drops below it when there is no room. */
+#publish-status {
+  flex: 1 1 10rem;
+  margin: 0;
 }
 
 .builder:has(#picked li) .pack-status {
@@ -522,6 +575,43 @@ h1 span {
   }
 }
 
+/* The emoji picker floats above the page, beside the box that opened it. */
+.emoji-picker {
+  position: fixed;
+  inset: auto;
+  width: min(19rem, 100vw - 1rem);
+  max-height: 16rem;
+  margin: 0;
+  padding: 0.5rem;
+  overflow-y: auto;
+  border: var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 5px 5px 0 var(--shade);
+}
+
+.emoji-picker:popover-open {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.15rem;
+}
+
+.emoji-picker button {
+  padding: 0.2rem 0;
+  border-color: transparent;
+  box-shadow: none;
+  font-size: 1.35rem;
+}
+
+.emoji-picker button:hover {
+  background: var(--fill);
+}
+
+.emoji-picker button[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--soft);
+}
+
 
 /* =========================
    Drop Test
@@ -555,6 +645,12 @@ h1 span {
   .builder {
     position: static;
     max-height: none;
+    overflow-y: visible;
+  }
+
+  /* Here the page scrolls, so the button stays at the bottom of the screen. */
+  .publish-bar {
+    bottom: 0;
   }
 }
 

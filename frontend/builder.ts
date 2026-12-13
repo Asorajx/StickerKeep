@@ -1,9 +1,10 @@
 import { add, MAX_STICKERS, move, parseEmojis, remove, type DraftSticker } from './draft';
+import { openPicker } from './emoji';
 import { keepi } from './mascot/app';
 
 const list = document.querySelector<HTMLOListElement>('#picked')!;
 const count = document.querySelector<HTMLParagraphElement>('#count')!;
-const picked: DraftSticker[] = [];
+export const picked: DraftSticker[] = [];
 const items = new Map<string, HTMLLIElement>();
 
 /* Draws one sticker's preview. Emojis come from other people, so they are only ever set as text. */
@@ -123,7 +124,15 @@ function createItem(sticker: DraftSticker) {
     item.classList.remove('dragging');
   });
 
-  Object.assign(emoji, { type: 'text', value: sticker.emoji.join(''), required: true });
+  /* No on-screen keyboard, as it would cover the picker. Typing still works. */
+  Object.assign(emoji, { type: 'text', value: sticker.emoji.join(''), required: true, inputMode: 'none' });
+  emoji.addEventListener('click', () => openPicker(emoji));
+  emoji.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      openPicker(emoji, true);
+    }
+  });
   emoji.setAttribute('aria-label', 'Emoji');
   emoji.addEventListener('input', () => {
     sticker.emoji = parseEmojis(emoji.value);

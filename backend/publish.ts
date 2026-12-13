@@ -14,7 +14,9 @@ export interface Item {
 /* Builds Telegram's InputSticker, attaching the file when it is a new upload. */
 export function inputSticker(item: Item, field: string, files: Upload[]) {
   if (item.bytes) {
-    const extension = { static: 'png', animated: 'tgs', video: 'webm' }[item.format];
+    /* A still sticker may be PNG or WebP, and its name has to say which. */
+    const webp = item.format === 'static' && item.bytes[0] === 0x52;
+    const extension = webp ? 'webp' : { static: 'png', animated: 'tgs', video: 'webm' }[item.format];
     files.push({ field, name: `${field}.${extension}`, bytes: item.bytes });
   }
 
@@ -53,11 +55,11 @@ export async function readUntil(api: Api, name: string, ready: (set: StickerSet)
 /* Creates the pack, or carries on from however many stickers it already holds. */
 export async function publishPack(
   api: Api,
-  pack: { name: string; title: string; owner: number; items: Item[] },
+  pack: { name: string; title: string; owner: number; items: Item[]; onProgress?: (done: number) => void },
   stopAfter = Infinity,
   pause = 1000,
 ) {
-  const { name, title, owner, items } = pack;
+  const { name, title, owner, items, onProgress } = pack;
   let set = await getSet(api, name);
   let slowReads = 0;
   const resumedAt = set?.stickers.length ?? 0;
@@ -71,6 +73,8 @@ export async function publishPack(
     ({ set } = await readUntil(api, name, (found) => found.stickers.length >= count, pause));
   }
 
+  onProgress?.(set.stickers.length);
+
   for (let index = set.stickers.length; index < Math.min(items.length, stopAfter); index++) {
     const files: Upload[] = [];
     const sticker = inputSticker(items[index], 'file', files);
@@ -80,6 +84,7 @@ export async function publishPack(
     const read = await readUntil(api, name, (found) => found.stickers.length > index, pause);
     set = read.set;
     slowReads += read.reads - 1;
+    onProgress?.(index + 1);
   }
 
   return { set, resumedAt, slowReads };

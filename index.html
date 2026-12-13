@@ -30,7 +30,7 @@
             <sakuga-button type="submit">Import</sakuga-button>
           </form>
           <p id="status" role="status"></p>
-          <input id="file" type="file" accept="image/webp" aria-label="Animated WebP sticker" />
+          <input id="file" type="file" accept="image/webp,image/png,image/jpeg" aria-label="Sticker file" />
           <p id="file-status" role="status"></p>
           <div id="result" hidden>
             <div class="previews">
@@ -51,10 +51,15 @@
             <div id="keepi" aria-hidden="true"></div>
           </div>
           <ol id="picked" class="stickers"></ol>
+          <div class="publish-bar">
+            <sakuga-button id="publish">Publish</sakuga-button>
+            <p id="publish-status" role="status"></p>
+          </div>
         </section>
       </div>
     </main>
     <script type="module" src="/frontend/main.ts"></script>
     <script type="module" src="/frontend/packs.ts"></script>
+    <script type="module" src="/frontend/publish.ts"></script>
   </body>
 </html>

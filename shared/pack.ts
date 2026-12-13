@@ -1,6 +1,18 @@
 /* The local server listens here, and the development server passes /api requests on to it. */
 export const SERVER_PORT = 8787;
 
+/* Telegram's limits for one pack and for one sticker. */
+export const MAX_STICKERS = 120;
+export const MAX_TITLE = 64;
+export const MAX_EMOJIS = 20;
+
+/* Splits typed text into emojis, or returns none when something else is in it. */
+export function parseEmojis(text: string) {
+  const parts = Array.from(new Intl.Segmenter().segment(text.replace(/\s/g, '')), (part) => part.segment);
+
+  return parts.length <= MAX_EMOJIS && parts.every((part) => /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u.test(part)) ? parts : [];
+}
+
 export interface PackInfo {
   name: string;
   title: string;

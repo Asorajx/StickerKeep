@@ -1,8 +1,10 @@
+import { detectType, isAnimatedWebp } from '../shared/format';
 import { render, sourceTile } from './builder';
 import { decodeWebp } from './decode';
 import { encodeSticker } from './encode';
 import './effects';
 import { keepi } from './mascot/app';
+import { encodeStill } from './still';
 
 const fileInput = document.querySelector<HTMLInputElement>('#file')!;
 const status = document.querySelector<HTMLParagraphElement>('#file-status')!;
@@ -21,7 +23,7 @@ async function fileId(file: File) {
 }
 
 /* Converted files are listed like an imported pack. A pack link cannot contain a space, so the name never clashes. */
-function showFile(id: string, name: string, source: string) {
+function showFile(id: string, name: string, file: Blob, source: string, still: boolean) {
   let section = packs.querySelector<HTMLElement>('[data-name="my files"]');
 
   if (!section) {
@@ -39,7 +41,8 @@ function showFile(id: string, name: string, source: string) {
   const added = !section.querySelector(`[data-id="${id}"]`);
 
   if (added) {
-    const sticker = { id, name, source, pack: '', position: 0, format: 'video', preview: 'video' } as const;
+    const kind = still ? ({ format: 'static', preview: 'image' } as const) : ({ format: 'video', preview: 'video' } as const);
+    const sticker = { id, name, file, source, pack: '', position: 0, ...kind };
 
     section.querySelector('ul')!.prepend(sourceTile(() => ({ ...sticker, emoji: [] })));
   }
@@ -48,19 +51,46 @@ function showFile(id: string, name: string, source: string) {
   return added;
 }
 
-async function convert(file: File) {
+/* An animated WebP becomes a video sticker, and a still picture a still one. */
+async function prepare(file: File) {
+  const head = new Uint8Array(await file.slice(0, 21).arrayBuffer());
+  const type = detectType(head);
+
+  if (!type || type === 'image/gif') {
+    throw new Error('Use a WebP, PNG or JPEG file.');
+  }
+
+  if (type !== 'image/webp' || !isAnimatedWebp(head)) {
+    const { blob, width, height } = await encodeStill(file);
+
+    return { blob, still: true, details: `${width} × ${height}` };
+  }
+
   const animation = await decodeWebp(file);
   const { blob, seconds } = await encodeSticker(animation);
+
+  return { blob, still: false, details: `${animation.width} × ${animation.height} · ${seconds.toFixed(1)} s` };
+}
+
+async function convert(file: File) {
+  const { blob, still, details } = await prepare(file);
 
   /* Each sticker's address is kept, as its tile and your pack still play it. */
   /* shortcut: none is released until the page closes; release unpicked ones if memory grows with many files. */
   download.href = URL.createObjectURL(blob);
-  const added = showFile(await fileId(file), file.name, download.href);
-  videos.forEach((video) => (video.src = download.href));
+  download.download = still ? 'sticker.webp' : 'sticker.webm';
+  const added = showFile(await fileId(file), file.name, blob, download.href, still);
+
+  /* A still sticker is shown in the same boxes, as their poster. */
+  videos.forEach((video) => {
+    video.removeAttribute(still ? 'src' : 'poster');
+    video.setAttribute(still ? 'poster' : 'src', download.href);
+    video.load();
+  });
   URL.revokeObjectURL(original.src);
   original.src = URL.createObjectURL(file);
 
-  info.textContent = `${animation.width} × ${animation.height} · ${seconds.toFixed(1)} s · ${Math.ceil(blob.size / 1024)} KB`;
+  info.textContent = `${details} · ${Math.ceil(blob.size / 1024)} KB`;
   return added;
 }
 

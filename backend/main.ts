@@ -10,6 +10,9 @@ if (!token) {
 }
 
 /* Listening on 127.0.0.1 keeps the server off the network. */
-createPackServer(createApi(token), createDownload(token)).listen(SERVER_PORT, '127.0.0.1', () => {
+/* Packs are published under this Telegram account. Without it, importing still works. */
+const owner = Number(process.env.OWNER_ID) || 0;
+
+createPackServer(createApi(token), createDownload(token), owner).listen(SERVER_PORT, '127.0.0.1', () => {
   console.log(`Server ready on port ${SERVER_PORT}.`);
 });
