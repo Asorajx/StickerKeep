@@ -15,6 +15,11 @@ export function detectType(bytes: Uint8Array) {
     return 'image/gif';
   }
 
+  /* WebM shares these bytes with other Matroska files, which are refused when read. */
+  if (head.startsWith('\x1a\x45\xdf\xa3')) {
+    return 'video/webm';
+  }
+
   if (head.startsWith('\x89PNG')) {
     return 'image/png';
   }

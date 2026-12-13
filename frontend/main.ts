@@ -1,7 +1,7 @@
 import { detectType, isAnimatedWebp } from '../shared/format';
 import { isTooLong } from '../shared/limits';
 import { MAX_STICKERS } from '../shared/pack';
-import { decodeWebp } from './decode';
+import { decodeImage, decodeWebm } from './decode';
 import { encodeSticker } from './encode';
 import { fileId, keepFile, showFile } from './files';
 import { keepi } from './mascot/app';
@@ -14,7 +14,7 @@ document.documentElement.classList.toggle('site', import.meta.env.MODE === 'site
 const fileInput = document.querySelector<HTMLInputElement>('#file')!;
 const status = document.querySelector<HTMLParagraphElement>('#file-status')!;
 
-/* An animated WebP becomes a video sticker, and a still picture a still one. */
+/* A moving file becomes a video sticker, and a still picture a still one. */
 async function prepare(file: File) {
   /* A dropped folder cannot be read. */
   const start = await file.slice(0, 21).arrayBuffer().catch(() => {
@@ -23,17 +23,24 @@ async function prepare(file: File) {
   const head = new Uint8Array(start);
   const type = detectType(head);
 
-  if (!type || type === 'image/gif') {
-    throw new Error('Use a WebP, PNG or JPEG file.');
+  if (!type) {
+    throw new Error('Use a WebP, PNG, JPEG, GIF or WebM file.');
   }
 
-  if (type !== 'image/webp' || !isAnimatedWebp(head)) {
+  let animation = null;
+
+  if (type === 'video/webm') {
+    animation = await decodeWebm(file);
+  } else if (type === 'image/gif' || (type === 'image/webp' && isAnimatedWebp(head))) {
+    animation = await decodeImage(file);
+  }
+
+  if (!animation) {
     const { blob } = await encodeStill(file);
 
     return { blob, still: true, key: '' };
   }
 
-  const animation = await decodeWebp(file);
   let { durations } = animation;
   let key = '';
 

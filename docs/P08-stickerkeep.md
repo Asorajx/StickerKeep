@@ -6,7 +6,7 @@ Duration: 12 December 2026 - in progress
 
 StickerKeep is a web app for making and collecting Telegram stickers.
 
-It currently converts an animated WebP sticker into a Telegram video sticker, and a still picture into a still sticker, in the browser. It can also import Telegram packs by link, assemble a new pack from their stickers and converted files on one page, and publish it through a bot. A published pack can be changed or deleted later.
+It currently converts an animated WebP, GIF or WebM into a Telegram video sticker, and a still picture into a still sticker, in the browser. It can also import Telegram packs by link, assemble a new pack from their stickers and converted files on one page, and publish it through a bot. A published pack can be changed or deleted later.
 
 ### 1.1 Problem
 
@@ -28,7 +28,7 @@ StickerKeep converts the file on the user's computer and checks it against Teleg
 
 | Feature | Description |
 |---|---|
-| Browser Conversion | An animated WebP becomes a VP9 WebM video sticker on the user's computer. |
+| Browser Conversion | An animated WebP, GIF or WebM becomes a VP9 WebM video sticker on the user's computer, without sound. |
 | Telegram Limits | One side is 512 pixels, up to 30 frames per second, 3 seconds and 256 KB, with no sound. |
 | Drag and Drop | Several files are chosen or dragged onto the page and converted one after another. A file that fails is named, and the rest carry on. |
 | Selecting Stickers | Ctrl + click, dragging a box with the mouse or Select all picks several stickers, and one button adds them to the pack. |
@@ -36,7 +36,7 @@ StickerKeep converts the file on the user's computer and checks it against Teleg
 | Saved Packs | Save keeps a pack in this browser, with its name, order, emojis and your converted files. Saved packs swaps the pack box for the list, to open, delete or start a new pack. The last open pack returns with the page. Publishing or updating a saved pack saves it again. |
 | Long Animations | An animation over 3 seconds is either trimmed to a chosen 3 seconds or sped up to fit, with a preview. |
 | Editor | A saved file is moved, zoomed, has its see-through margins removed so the picture fills the sticker, is cut to a square, rounded, circle, heart or star shape, or trimmed, and saved over the old one or downloaded. Saved packs keep their own copy. |
-| Still Stickers | A PNG, JPEG or WebP picture is resized and saved as a WebP of up to 512 KB. |
+| Still Stickers | A PNG, JPEG, WebP or one-frame GIF picture is resized and saved as a WebP of up to 512 KB. |
 | Transparency | See-through and soft edges are kept. |
 | Pack Import | Stickers from Telegram packs are previewed after pasting a link. |
 | Pack Builder | Stickers from several packs and converted files are picked, reordered and given emojis. |
@@ -55,7 +55,7 @@ The current implementation does not provide:
 - A moving preview of TGS stickers, which are shown as a still picture
 - A hosted server, as the local server runs only on the user's own computer
 - Telegram login
-- Video files or GIFs as input
+- Video files other than WebM as input
 - Undoing a saved edit
 - Browsers other than Chrome and Edge
 
@@ -65,7 +65,7 @@ The current implementation does not provide:
 
 | ID | Requirement |
 |---|---|
-| FR-01 | Accept WebP, PNG and JPEG files, chosen or dropped, judged by their contents and not their names. |
+| FR-01 | Accept WebP, PNG, JPEG, GIF and WebM files, chosen or dropped, judged by their contents and not their names. |
 | FR-02 | Produce a WebM video sticker from an animation, or a WebP still sticker from a picture, within Telegram's limits. |
 | FR-03 | Lower the quality until the sticker fits the file size limit, and say so when it cannot. |
 | FR-04 | For animations longer than 3 seconds, offer to trim or speed them up, or skip the file. |

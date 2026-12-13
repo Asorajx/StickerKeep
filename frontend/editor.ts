@@ -1,6 +1,5 @@
-import { ALL_FORMATS, BlobSource, CanvasSink, Input } from 'mediabunny';
 import { contentBounds, fitSize, place, shorten, TELEGRAM_VIDEO, totalTime } from '../shared/limits';
-import type { Animation } from './decode';
+import { decodeWebm, type Animation } from './decode';
 import type { SavedFile } from './draft';
 import { encodeSticker } from './encode';
 import { play } from './play';
@@ -57,39 +56,17 @@ const moved = { x: 0, y: 0 };
 
 /* Reads the sticker's frames back, keeping the see-through parts. */
 async function readFrames({ file, still }: SavedFile): Promise<Animation> {
-  const reading = new OffscreenCanvas(1, 1);
-  const context = reading.getContext('2d', { willReadFrequently: true })!;
-  const animation: Animation = { width: 0, height: 0, durations: [], frames: [] };
-
-  function keep(image: CanvasImageSource, width: number, height: number, duration: number) {
-    Object.assign(reading, { width, height });
-    context.drawImage(image, 0, 0);
-    Object.assign(animation, { width, height });
-    animation.frames.push(context.getImageData(0, 0, width, height));
-    animation.durations.push(duration);
+  if (!still) {
+    return decodeWebm(file);
   }
 
-  if (still) {
-    const image = await createImageBitmap(file);
+  const image = await createImageBitmap(file);
+  const context = new OffscreenCanvas(image.width, image.height).getContext('2d', { willReadFrequently: true })!;
 
-    keep(image, image.width, image.height, 0);
-    image.close();
-    return animation;
-  }
+  context.drawImage(image, 0, 0);
+  image.close();
 
-  const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
-
-  try {
-    const track = (await input.getPrimaryVideoTrack())!;
-
-    for await (const frame of new CanvasSink(track, { alpha: true }).canvases()) {
-      keep(frame.canvas, frame.canvas.width, frame.canvas.height, frame.duration);
-    }
-  } finally {
-    input.dispose();
-  }
-
-  return animation;
+  return { width: context.canvas.width, height: context.canvas.height, durations: [0], frames: [context.getImageData(0, 0, context.canvas.width, context.canvas.height)] };
 }
 
 const shape = () => [...shapes].find((choice) => choice.checked)!.value;

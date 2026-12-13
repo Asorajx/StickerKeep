@@ -1,16 +1,16 @@
 # StickerKeep
 
-StickerKeep turns animated WebP stickers and still pictures into Telegram stickers, in your browser.
+StickerKeep turns moving stickers, GIFs, short videos and still pictures into Telegram stickers, in your browser.
 
 It is being built into a sticker studio that brings stickers from several sources together and publishes them as your own Telegram pack. On one page, it assembles a pack from the stickers in Telegram packs you import by link and from your own files, then publishes it as a new pack. A published pack can be changed or deleted later.
 
 ## Features
 
-- Converts an animated WebP to a WebM video sticker that meets Telegram's limits
+- Converts an animated WebP, GIF or WebM to a video sticker that meets Telegram's limits
 - Keeps transparency and frame timing
 - Trims or speeds up animations longer than 3 seconds
 - Edits your files by moving, zooming, trimming, removing empty margins or cutting them to a shape, and downloads them
-- Resizes a PNG, JPEG or WebP picture into a still sticker
+- Resizes a PNG, JPEG, WebP or one-frame GIF picture into a still sticker
 - Takes several files at once, chosen or dragged onto the page
 - Converts on your computer, without uploading the file
 - Imports Telegram packs by link and previews their stickers, using a local server and your own bot
