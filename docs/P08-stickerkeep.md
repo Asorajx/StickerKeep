@@ -54,7 +54,7 @@ The current implementation does not provide:
 - Saving a new pack without pressing Save
 - A moving preview of TGS stickers, which are shown as a still picture
 - A hosted server, as the local server runs only on the user's own computer
-- Telegram login
+- Logging in for anyone but the owner, or on the online version
 - Video files other than WebM as input
 - Undoing a saved edit
 - Browsers other than Chrome and Edge
@@ -96,6 +96,7 @@ The current implementation does not provide:
 | NFR-07 | Security | Previews are limited in size, and their type is read from the file itself. |
 | NFR-08 | Security | Publishing, updating and deleting are accepted only from the app's own page. The server checks every sticker again, and the owner comes from its settings. |
 | NFR-09 | Security | Only packs made by the server's own bot can be updated or deleted. |
+| NFR-10 | Security | With log in set up, everything that uses the bot needs a signed session, given only to the owner's Telegram account. |
 
 ## 4. Setup & Design
 
@@ -146,7 +147,7 @@ StickerKeep is built in small stages. Uncertain parts are proven with a small te
 
 ## 6. Testing & Findings
 
-StickerKeep has 45 unit tests, all passing. They cover resizing, frame timing, trimming, moving and zooming, finding margins, file type checks, pack link reading, the local server, the pack builder rules, the publishing, updating and deleting steps and the mascot's mood rules. The server and publishing tests use a stand-in for Telegram.
+StickerKeep has 49 unit tests, all passing. They cover resizing, frame timing, trimming, moving and zooming, finding margins, file type checks, pack link reading, the local server, the pack builder rules, the publishing, updating and deleting steps, logging in and the mascot's mood rules. The server and publishing tests use a stand-in for Telegram.
 
 The converter was also checked by hand. An animated sticker of 36 frames and 2.25 seconds went from 311 KB at 240 x 240 to 150 KB at 512 x 512 in about a second, and the browser-made sticker played in Telegram.
 
@@ -164,7 +165,7 @@ A test script was run against Telegram with a test bot:
 
 Publishing from the page was checked with a stand-in for Telegram, including a failure part way and a second try, and a pack was then published to real Telegram.
 
-Updating and deleting from the page were checked with a stand-in for Telegram, and managing a published pack was then tried on real Telegram.
+Updating and deleting from the page were checked with a stand-in for Telegram, and managing a published pack was then tried on real Telegram. Logging in with Telegram was also tried by hand.
 
 ## 7. Limitations & Risks
 
@@ -172,7 +173,7 @@ Updating and deleting from the page were checked with a stand-in for Telegram, a
 - A detailed animation can lose noticeable colour to fit 256 KB.
 - A small original looks soft when enlarged to 512 pixels.
 - Copying other people's stickers into a new pack may infringe their rights. Public use needs a privacy policy and a way to delete data.
-- Telegram login has not been tested.
+- Telegram login was tried on the owner's computer only.
 - The animated controls have not been tested with a screen reader, on phones or outside Chrome and Edge.
 - A copy of a sticker made by another pack has its own id, so it is not recognised as a duplicate.
 - The emoji picker holds common emojis only and cannot be searched.

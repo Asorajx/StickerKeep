@@ -2,6 +2,7 @@ import { createServer, type ServerResponse } from 'node:http';
 import { detectType } from '../shared/format.ts';
 import { parsePackName, type PackInfo } from '../shared/pack.ts';
 import { detectFormat } from './lib.ts';
+import type { createLogin } from './login.ts';
 import { getSet, type Api } from './publish.ts';
 import { createPublisher } from './publishing.ts';
 import { stickerFormat, type createDownload, type Sticker, type StickerSet } from './telegram.ts';
@@ -12,7 +13,7 @@ const CACHE_MS = 60_000;
 /* An animated (TGS) sticker cannot be drawn by the page, so its still thumbnail is shown. */
 const previewId = (sticker: Sticker) => (sticker.is_animated ? sticker.thumbnail?.file_id : sticker.file_id);
 
-export function createPackServer(api: Api, download: ReturnType<typeof createDownload>, owner = 0) {
+export function createPackServer(api: Api, download: ReturnType<typeof createDownload>, owner = 0, login?: ReturnType<typeof createLogin>) {
   const cache = new Map<string, { at: number; set: Promise<StickerSet | null> }>();
   const publisher = createPublisher(api, owner, (name) => cache.delete(name));
   const changes = new Map([['/api/publish', publisher.publish], ['/api/update', publisher.update], ['/api/delete', publisher.remove]]);
@@ -46,9 +47,34 @@ export function createPackServer(api: Api, download: ReturnType<typeof createDow
   return createServer(async (request, response) => {
     /* Only this app's own pages may use the server, not other websites open in the browser. */
     const site = request.headers['sec-fetch-site'];
+    /* Telegram sends the browser back here, so this one request comes from another website. */
+    const returning = request.method === 'GET' && request.url?.split('?')[0] === '/api/callback';
 
-    if (request.headers.host !== `127.0.0.1:${request.socket.localPort}` || (site && site !== 'same-origin' && site !== 'none')) {
+    if (request.headers.host !== `127.0.0.1:${request.socket.localPort}` || (!returning && site && site !== 'same-origin' && site !== 'none')) {
       return fail(response, 403, 'Not allowed.');
+    }
+
+    if (login) {
+      if (returning) {
+        return login.finish(request, response);
+      }
+
+      if (request.method === 'GET' && request.url === '/api/login') {
+        return login.start(response);
+      }
+
+      if (request.method === 'GET' && request.url === '/api/me') {
+        return json(response, 200, { signedIn: login.signedIn(request) });
+      }
+
+      if (request.method === 'POST' && request.url === '/api/logout') {
+        return site === 'same-origin' ? login.logOut(response) : fail(response, 403, 'Not allowed.');
+      }
+
+      /* Everything else works with your bot, so it needs you. */
+      if (!login.signedIn(request)) {
+        return fail(response, 401, 'Log in with Telegram first.');
+      }
     }
 
     /* These change things, so the browser must say the request came from this app's own page. */

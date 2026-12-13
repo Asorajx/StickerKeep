@@ -59,6 +59,25 @@ Publishing, updating and deleting also need `OWNER_ID` in the settings file. The
 
 Open `http://localhost:5173`. The local server restarts by itself when its code changes. Without a settings file, only converting works, and without `OWNER_ID`, publishing, updating and deleting are refused.
 
+## Log in with Telegram
+
+Optional. Without these settings, the local server works without logging in. With them, importing and publishing need you to log in, and only the `OWNER_ID` account is let in.
+
+1. In @BotFather, open its app, choose your bot and **Login Widget**, then **Switch to OpenID Connect Login**. Add `http://127.0.0.1:5173/api/callback` as a redirect URI. BotFather does not take `localhost`.
+2. Add the Client ID and Client Secret it shows to your settings file, as `LOGIN_ID=` and `LOGIN_SECRET=`.
+3. Add a `SESSION_KEY=` of 32 characters or more. This prints a random one:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+```
+
+4. Add `APP_URL=http://127.0.0.1:5173` to the settings file.
+5. Start the app with this, then open `http://127.0.0.1:5173`:
+
+```powershell
+npm run dev -- --host 127.0.0.1
+```
+
 ## Online version
 
 The online version is a plain website with no server. It converts, edits, downloads and saves packs, and leaves out importing and publishing.

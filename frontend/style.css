@@ -192,6 +192,11 @@ h1 span {
   color: light-dark(#5b4bc4, #a99aff);
 }
 
+/* The buttons stay together on the right. */
+header .brand {
+  margin-right: auto;
+}
+
 #theme {
   display: grid;
   place-items: center;

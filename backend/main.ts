@@ -1,4 +1,5 @@
 import { SERVER_PORT } from '../shared/pack.ts';
+import { createLogin } from './login.ts';
 import { createPackServer } from './server.ts';
 import { createApi, createDownload } from './telegram.ts';
 
@@ -12,7 +13,17 @@ if (!token) {
 /* Packs are published under this Telegram account. Without it, importing still works. */
 const owner = Number(process.env.OWNER_ID) || 0;
 
+/* Logging in is asked for once BotFather's login details are in the settings file. */
+const { LOGIN_ID: id, LOGIN_SECRET: secret, SESSION_KEY: key = '', APP_URL: url = 'http://localhost:5173' } = process.env;
+
+if ((id || secret) && (!id || !secret || key.length < 32 || !owner)) {
+  console.error('Logging in needs LOGIN_ID, LOGIN_SECRET, OWNER_ID and a SESSION_KEY of 32 characters or more. See docs/DEVELOPMENT.md.');
+  process.exit(1);
+}
+
+const login = id && secret ? createLogin({ id, secret, key, url, owner }) : undefined;
+
 /* Listening on 127.0.0.1 keeps the server off the network. */
-createPackServer(createApi(token), createDownload(token), owner).listen(SERVER_PORT, '127.0.0.1', () => {
+createPackServer(createApi(token), createDownload(token), owner, login).listen(SERVER_PORT, '127.0.0.1', () => {
   console.log(`Server ready on port ${SERVER_PORT}.`);
 });
