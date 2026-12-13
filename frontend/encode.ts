@@ -46,7 +46,7 @@ export async function encodeSticker(animation: Animation) {
     const blob = await encodeOnce(animation, plan, Math.round(bitrate));
 
     if (blob.size <= TELEGRAM_VIDEO.bytes) {
-      return { blob, plan, seconds, attempt };
+      return { blob, seconds };
     }
 
     smallest = Math.min(smallest, blob.size);

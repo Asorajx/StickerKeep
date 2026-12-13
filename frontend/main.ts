@@ -1,9 +1,8 @@
 import { detectType, isAnimatedWebp } from '../shared/format';
 import { MAX_STICKERS } from '../shared/pack';
-import { render, sourceTile } from './builder';
 import { decodeWebp } from './decode';
 import { encodeSticker } from './encode';
-import './effects';
+import { keepFile, showFile } from './files';
 import { keepi } from './mascot/app';
 import { encodeStill } from './still';
 
@@ -14,42 +13,12 @@ const videos = result.querySelectorAll('video');
 const original = document.querySelector<HTMLImageElement>('#original')!;
 const download = document.querySelector<HTMLAnchorElement>('#download')!;
 const info = document.querySelector<HTMLParagraphElement>('#info')!;
-const packs = document.querySelector<HTMLDivElement>('#packs')!;
 
 /* The same file always gets the same id, so it is never listed or picked twice. */
 async function fileId(file: File) {
   const hash = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
 
   return `file-${Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
-}
-
-/* Converted files are listed like an imported pack. A pack link cannot contain a space, so the name never clashes. */
-function showFile(id: string, name: string, file: Blob, source: string, still: boolean) {
-  let section = packs.querySelector<HTMLElement>('[data-name="my files"]');
-
-  if (!section) {
-    const heading = document.createElement('h2');
-    const list = document.createElement('ul');
-
-    section = document.createElement('section');
-    section.dataset.name = 'my files';
-    heading.textContent = 'My files';
-    list.className = 'stickers';
-    section.append(heading, list);
-    packs.prepend(section);
-  }
-
-  const added = !section.querySelector(`[data-id="${id}"]`);
-
-  if (added) {
-    const kind = still ? ({ format: 'static', preview: 'image' } as const) : ({ format: 'video', preview: 'video' } as const);
-    const sticker = { id, name, file, source, pack: '', position: 0, ...kind };
-
-    section.querySelector('ul')!.prepend(sourceTile(() => ({ ...sticker, emoji: [] })));
-  }
-
-  render();
-  return added;
 }
 
 /* An animated WebP becomes a video sticker, and a still picture a still one. */
@@ -84,7 +53,17 @@ async function convert(file: File) {
   /* shortcut: none is released until the page closes; release unpicked ones if memory grows with many files. */
   download.href = URL.createObjectURL(blob);
   download.download = still ? 'sticker.webp' : 'sticker.webm';
-  const added = showFile(await fileId(file), file.name, blob, download.href, still);
+  const saved = { id: await fileId(file), name: file.name, file: blob, still, savedAt: Date.now() };
+  const added = showFile(saved, download.href);
+
+  /* Says which file is previewed, so deleting it clears the preview. */
+  result.dataset.id = saved.id;
+
+  /* It is still listed if saving fails, so it can be used until the page is closed. */
+  if (added) {
+    await keepFile(saved).catch(() => problems.push(`${file.name} could not be saved.`));
+  }
+
 
   /* A still sticker is shown in the same boxes, as their poster. */
   videos.forEach((video) => {

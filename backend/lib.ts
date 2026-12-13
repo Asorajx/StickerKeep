@@ -1,4 +1,4 @@
-import { isAnimatedWebp } from '../shared/format.ts';
+import { detectType, isAnimatedWebp } from '../shared/format.ts';
 import { parsePackName } from '../shared/pack.ts';
 
 export type Format = 'static' | 'animated' | 'video';
@@ -24,14 +24,10 @@ export function detectFormat(bytes: Uint8Array): Format | null {
     return 'animated';
   }
 
-  if (head.startsWith('\x89PNG')) {
-    return 'static';
-  }
+  const type = detectType(bytes);
 
   /* An animated WebP has to be converted to WebM first. */
-  const stillWebp = head.startsWith('RIFF') && head.endsWith('WEBP') && !isAnimatedWebp(bytes);
-
-  return stillWebp ? 'static' : null;
+  return type === 'image/png' || (type === 'image/webp' && !isAnimatedWebp(bytes)) ? 'static' : null;
 }
 
 /* Telegram requires the name to end with the bot's username. */

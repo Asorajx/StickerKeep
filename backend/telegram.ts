@@ -11,6 +11,8 @@ export interface Sticker {
   thumbnail?: { file_id: string };
 }
 
+export const stickerFormat = (sticker: Sticker) => (sticker.is_video ? 'video' : sticker.is_animated ? 'animated' : 'static');
+
 export interface StickerSet {
   name: string;
   title: string;

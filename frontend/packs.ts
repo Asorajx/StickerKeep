@@ -1,5 +1,5 @@
-import { parsePackName, type PackInfo } from '../shared/pack';
-import { render, sourceTile } from './builder';
+import { MAX_TITLE, parsePackName, type PackInfo } from '../shared/pack';
+import { NOT_RUNNING, render, sourceTile, stickerSection } from './builder';
 import { parseEmojis } from './draft';
 import './effects';
 import { keepi } from './mascot/app';
@@ -7,7 +7,7 @@ import './vendor/sakuga-input.js';
 
 const form = document.querySelector<HTMLFormElement>('#import')!;
 const linkInput = document.querySelector<HTMLElement & { value: string }>('#link')!;
-const button = form.querySelector<HTMLElement & { disabled: boolean }>('sakuga-button')!;
+const button = form.querySelector('button')!;
 const status = document.querySelector<HTMLParagraphElement>('#status')!;
 const packs = document.querySelector<HTMLDivElement>('#packs')!;
 
@@ -17,7 +17,7 @@ async function readPack(name: string): Promise<PackInfo> {
   const data = await response?.json().catch(() => null);
 
   if (!response?.ok || !data) {
-    throw new Error(data?.error ?? 'StickerKeep is not running on this computer.');
+    throw new Error(data?.error ?? NOT_RUNNING);
   }
 
   return data;
@@ -32,22 +32,16 @@ function tile(pack: PackInfo, position: number) {
 
 /* Importing a pack again replaces its earlier copy. */
 function showPack(pack: PackInfo) {
-  const section = document.createElement('section');
-  const heading = document.createElement('h2');
-  const list = document.createElement('ul');
+  const section = stickerSection(pack.name.toLowerCase(), pack.title);
 
-  section.dataset.name = pack.name.toLowerCase();
-  heading.textContent = pack.title;
-  list.className = 'stickers';
-  list.append(...pack.stickers.map((_, position) => tile(pack, position)));
-  section.append(heading, list);
+  section.querySelector('ul')!.append(...pack.stickers.map((_, position) => tile(pack, position)));
   packs.querySelector(`[data-name="${section.dataset.name}"]`)?.remove();
   packs.prepend(section);
   render();
 }
 
 /* The drawn text boxes keep their real input inside, so these two things are set up here. */
-document.querySelector('#title')!.shadowRoot!.querySelector('input')!.maxLength = 64;
+document.querySelector('#title')!.shadowRoot!.querySelector('input')!.maxLength = MAX_TITLE;
 linkInput.addEventListener('keydown', (event) => event.key === 'Enter' && !button.disabled && form.requestSubmit());
 
 form.addEventListener('submit', async (event) => {

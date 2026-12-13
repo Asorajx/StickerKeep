@@ -1,3 +1,4 @@
+import { TELEGRAM_STILL, TELEGRAM_VIDEO } from '../shared/limits';
 import { MAX_STICKERS, parseEmojis, type PackInfo } from '../shared/pack';
 
 export { MAX_STICKERS, parseEmojis };
@@ -11,6 +12,63 @@ export type DraftSticker = Omit<PackInfo['stickers'][number], 'emoji'> & {
   name?: string;
   file?: Blob;
 };
+
+/* The pack as it is kept in the browser. Preview addresses die with the page, so they are left out. */
+export interface SavedPack {
+  version: 1;
+  title: string;
+  stickers: DraftSticker[];
+}
+
+export function toSaved(title: string, stickers: DraftSticker[]): SavedPack {
+  return { version: 1, title, stickers: stickers.map(({ source: _, ...sticker }) => ({ ...sticker, emoji: [...sticker.emoji] })) };
+}
+
+/* A saved copy that is broken or from another version is ignored, so it never stops the page. */
+export function readSaved(record: unknown): SavedPack | null {
+  const pack = record as SavedPack | null;
+
+  if (pack?.version !== 1 || typeof pack.title !== 'string' || !Array.isArray(pack.stickers)) {
+    return null;
+  }
+
+  const stickers = pack.stickers
+    .filter((sticker) => typeof sticker?.id === 'string' && Array.isArray(sticker.emoji) && (sticker.file instanceof Blob || (sticker.pack && Number.isInteger(sticker.position))))
+    .map((sticker) => ({ ...sticker, emoji: parseEmojis(sticker.emoji.join('')) }));
+
+  return { version: 1, title: pack.title, stickers };
+}
+
+/* One of your own files, already converted to a sticker. */
+export interface SavedFile {
+  id: string;
+  name: string;
+  file: Blob;
+  still: boolean;
+  savedAt: number;
+}
+
+/* The oldest first. Broken or oversized copies are left out. */
+export function readFiles(records: unknown[]) {
+  return (records as (Partial<SavedFile> | null)[])
+    .filter((record): record is SavedFile => typeof record?.id === 'string' && typeof record.name === 'string' && record.file instanceof Blob && record.file.size <= (record.still ? TELEGRAM_STILL : TELEGRAM_VIDEO).bytes)
+    .sort((a, b) => a.savedAt - b.savedAt);
+}
+
+/* Two packs with the same name, order and emojis count as the same. */
+export function fingerprint(title: string, stickers: DraftSticker[]) {
+  return JSON.stringify([title, stickers.map((sticker) => [sticker.id, sticker.emoji])]);
+}
+
+/* What the list of saved packs says about one. */
+export function describeSaved({ title, stickers }: SavedPack) {
+  return { name: title.trim() || 'Untitled', count: `${stickers.length} ${stickers.length === 1 ? 'sticker' : 'stickers'}` };
+}
+
+/* The pack to open with the page: the one open before, or else the newest. An empty id means a new pack was open. */
+export function pickSaved<T extends { id: string }>(newestFirst: T[], last: string | null) {
+  return last === '' ? undefined : (newestFirst.find((entry) => entry.id === last) ?? newestFirst[0]);
+}
 
 /* A sticker is never added twice, as Telegram would keep both copies. */
 export function add(stickers: DraftSticker[], sticker: DraftSticker) {

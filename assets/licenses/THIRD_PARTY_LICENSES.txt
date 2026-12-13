@@ -8,7 +8,7 @@ Tools used only to build StickerKeep, and type definitions, are not part of the 
 MIT
 ===
 
-- Sakuga VFX, commit 7528b25 (animated buttons and text boxes, with small changes noted in each file): Copyright (c) 2026 Justin Finkelman
+- Sakuga VFX, commit 7528b25 (animated text boxes and the effects they draw, with small changes noted in each file): Copyright (c) 2026 Justin Finkelman
   Source: https://github.com/finktheartist/sakuga-vfx
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

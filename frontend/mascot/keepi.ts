@@ -11,8 +11,8 @@ export const REACTIONS = {
   startled: 900,
 };
 
-export type Reaction = keyof typeof REACTIONS;
-export type Held = 'curious' | 'excited';
+type Reaction = keyof typeof REACTIONS;
+type Held = 'curious' | 'excited';
 export type KeepiState = Reaction | Held | 'idle' | 'processing' | 'sleeping';
 
 

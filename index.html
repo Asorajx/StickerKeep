@@ -27,39 +27,64 @@
         <section aria-label="Sources">
           <form id="import">
             <sakuga-input id="link" label="Pack link" placeholder="t.me/addstickers/…"></sakuga-input>
-            <sakuga-button type="submit">Import</sakuga-button>
+            <button type="submit">Import</button>
           </form>
           <p id="status" role="status"></p>
           <input id="file" type="file" accept="image/webp,image/png,image/jpeg" multiple aria-label="Sticker files" />
           <p id="file-status" role="status"></p>
           <div id="result" hidden>
+            <h2>Preview</h2>
             <div class="previews">
               <img id="original" alt="Original" />
               <video class="light" autoplay loop muted playsinline></video>
               <video class="dark" autoplay loop muted playsinline></video>
             </div>
             <p id="info"></p>
-            <sakuga-button id="save">Download</sakuga-button>
+            <button id="save" type="button">Download</button>
             <a id="download" download="sticker.webm" hidden></a>
           </div>
           <div id="packs"></div>
         </section>
         <section class="builder" aria-label="Your pack">
-          <sakuga-input id="title" label="Pack name" placeholder="Pack name"></sakuga-input>
-          <div class="pack-status">
-            <p id="count" role="status">0 / 120</p>
-            <div id="keepi" aria-hidden="true"></div>
+          <div id="pack-view">
+            <div class="view-head">
+              <h2>Your pack</h2>
+              <button id="show-saved" type="button">Saved packs</button>
+            </div>
+            <sakuga-input id="title" label="Pack name" placeholder="Pack name"></sakuga-input>
+            <div class="pack-status">
+              <p id="count" role="status">0 / 120</p>
+              <div id="keepi" aria-hidden="true"></div>
+            </div>
+            <ol id="picked" class="stickers"></ol>
+            <div class="publish-bar">
+              <button id="publish" type="button">Publish</button>
+              <button id="save-pack" type="button">Save</button>
+              <p id="publish-status" role="status"></p>
+            </div>
           </div>
-          <ol id="picked" class="stickers"></ol>
-          <div class="publish-bar">
-            <sakuga-button id="publish">Publish</sakuga-button>
-            <p id="publish-status" role="status"></p>
+          <div id="saved-view" hidden>
+            <div class="view-head">
+              <h2>Saved packs</h2>
+              <button id="back" type="button">Back</button>
+            </div>
+            <button id="new-pack" type="button">New pack</button>
+            <ul id="saved-list"></ul>
           </div>
         </section>
       </div>
     </main>
+    <dialog id="ask" aria-labelledby="question">
+      <p id="question"></p>
+      <label><input type="checkbox" /> Don't show again</label>
+      <div>
+        <button type="button">Cancel</button>
+        <button type="button" class="danger"></button>
+      </div>
+    </dialog>
     <script type="module" src="/frontend/main.ts"></script>
     <script type="module" src="/frontend/packs.ts"></script>
     <script type="module" src="/frontend/publish.ts"></script>
+    <script type="module" src="/frontend/saved.ts"></script>
   </body>
 </html>

@@ -17,7 +17,7 @@
   --line: 2px solid var(--ink);
   --radius: 0.75rem;
 
-  /* Colours the drawn button reads. */
+  /* Colours the drawn text boxes and effects read. */
   --sk-card: var(--surface);
   --sk-ink: var(--ink);
   --sk-soft: var(--shade);
@@ -90,6 +90,17 @@ button:active,
 button:disabled {
   opacity: 0.55;
   cursor: default;
+}
+
+/* The one main action is filled, and a deleting one is red. */
+#publish {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+button.danger {
+  border-color: var(--danger);
+  color: var(--danger);
 }
 
 input[type='text'] {
@@ -294,7 +305,7 @@ h1 span {
 .previews {
   display: flex;
   gap: 1rem;
-  margin: 1.25rem 0;
+  margin-bottom: 1.25rem;
 }
 
 .previews > * {
@@ -388,7 +399,7 @@ h1 span {
   transition: width 0.3s, height 0.3s;
 }
 
-/* There is nothing to publish until the pack has a sticker. */
+/* There is nothing to publish or save until the pack has a sticker. */
 .builder:not(:has(#picked li)) .publish-bar {
   display: none;
 }
@@ -405,9 +416,6 @@ h1 span {
   padding: 0.75rem 1rem 1rem;
   border-top: var(--line);
   background: var(--surface);
-  /* The button's effects layer is larger than the bar and would add empty space to scroll into. */
-  overflow: clip;
-  overflow-clip-margin: 1rem;
 }
 
 /* The message sits beside the button, and drops below it when there is no room. */
@@ -425,6 +433,87 @@ h1 span {
 .builder:has(#picked li) #keepi {
   --keepi-size: 3.5rem;
   margin: 0 0.5rem 0 0;
+}
+
+.view-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.view-head h2 {
+  margin: 0;
+}
+
+#saved-list {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+#saved-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.75rem;
+  border: var(--line);
+  border-radius: var(--radius);
+}
+
+#saved-list strong {
+  flex: 1 1 8rem;
+  overflow-wrap: anywhere;
+}
+
+#saved-list span {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+#saved-list div,
+#ask div {
+  display: flex;
+  gap: 0.5rem;
+}
+
+#ask {
+  max-width: min(22rem, 100vw - 2rem);
+  padding: 1.25rem;
+  border: var(--line);
+  border-radius: 1.25rem;
+  background: var(--surface);
+  box-shadow: 5px 5px 0 var(--shade);
+  color: var(--ink);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+#ask p {
+  margin-top: 0;
+}
+
+#ask label:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  font-weight: 400;
+}
+
+#ask input {
+  accent-color: var(--accent);
+}
+
+#ask div {
+  justify-content: flex-end;
+}
+
+#ask::backdrop {
+  background: rgb(10 9 23 / 0.55);
 }
 
 #title {
@@ -461,6 +550,23 @@ h1 span {
   box-shadow: none;
 }
 
+/* One of your files can be deleted from its corner. */
+.stickers li {
+  position: relative;
+}
+
+.stickers button.delete-file {
+  position: absolute;
+  top: -0.5rem;
+  left: -0.5rem;
+  z-index: 1;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border-radius: 50%;
+  line-height: 1;
+}
+
 .stickers button[data-id]:hover {
   border-color: var(--ink);
   transform: translateY(-3px) rotate(-2deg);
@@ -490,7 +596,8 @@ h1 span {
 }
 
 .stickers img,
-.stickers video {
+.stickers video,
+.ghost > * {
   width: 100%;
   height: 100%;
   min-height: 0;
@@ -562,13 +669,6 @@ h1 span {
   font-size: 2rem;
   transform: translate(-50%, -50%) rotate(-7deg) scale(1.1);
   pointer-events: none;
-}
-
-.ghost > * {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  object-fit: contain;
 }
 
 @keyframes pop {

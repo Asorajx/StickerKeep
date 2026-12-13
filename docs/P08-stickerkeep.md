@@ -31,6 +31,8 @@ StickerKeep converts the file on the user's computer and checks it against Teleg
 | Browser Conversion | An animated WebP becomes a VP9 WebM video sticker on the user's computer. |
 | Telegram Limits | One side is 512 pixels, up to 30 frames per second, 3 seconds and 256 KB, with no sound. |
 | Drag and Drop | Several files are chosen or dragged onto the page and converted one after another. A file that fails is named, and the rest carry on. |
+| Saved Files | Each converted file is kept in this browser and listed again when the page is opened, until it is deleted. |
+| Saved Packs | Save keeps a pack in this browser, with its name, order, emojis and your converted files. Saved packs swaps the right side for the list, to open, delete or start a new pack. The last open pack returns with the page. |
 | Still Stickers | A PNG, JPEG or WebP picture is resized and saved as a WebP of up to 512 KB. |
 | Transparency | See-through and soft edges are kept. |
 | Comparison | The original is shown beside the sticker on light and dark backgrounds. |
@@ -46,7 +48,7 @@ StickerKeep converts the file on the user's computer and checks it against Teleg
 The current implementation does not provide:
 
 - Changing a pack after it is published
-- Saving the pack being built, which is lost when the page is closed
+- Saving without pressing Save
 - A moving preview of TGS stickers, which are shown as a still picture
 - A hosted server, as the local server runs only on the user's own computer
 - Telegram login
@@ -71,12 +73,14 @@ The current implementation does not provide:
 | FR-08 | Reorder and remove picked stickers, set their emojis and name the pack. |
 | FR-09 | Publish the pack to Telegram, show progress and give its link. |
 | FR-10 | Carry on a stopped publish without adding a sticker twice. |
+| FR-11 | Save packs in the browser, then list, open and delete them, asking before anything unsaved or saved is lost. The question before deleting can be turned off. |
+| FR-12 | Keep each converted file until it is deleted, asking first. Packs that use it keep their own copy. |
 
 ### 3.2 Non-Functional Requirements
 
 | ID | Category | Requirement |
 |---|---|---|
-| NFR-01 | Privacy | Files are converted in the browser, with no uploads or tracking. |
+| NFR-01 | Privacy | Files are converted in the browser, with no uploads or tracking. Converted files and saved packs stay in this browser until deleted, and the original files are not kept. |
 | NFR-02 | Security | The pages load only their own files, enforced by a Content Security Policy. |
 | NFR-03 | Security | Files over 10 MB are refused, as are animations over 2048 pixels or 300 frames and pictures over 8192 pixels. |
 | NFR-04 | Security | The bot token is never part of the browser code or the project folder. |
@@ -95,7 +99,7 @@ The current implementation does not provide:
 | Vite | Development server and production build |
 | WebCodecs | Reading image frames and encoding video |
 | Mediabunny | Writing WebM with transparency |
-| Sakuga VFX | Animated buttons and text boxes |
+| Sakuga VFX | Animated text boxes |
 | Node.js | The local server |
 | Telegram Bot API | Reading and publishing sticker packs |
 | Vitest | Unit tests |
@@ -114,7 +118,7 @@ The current implementation does not provide:
 - Frames are placed on a 30 per second grid, so faster animations keep their length.
 - Sticker sides are rounded to even numbers, because an odd side stopped transparent encoding from finishing.
 - The page reaches the server through the development server, so it still loads only from its own address.
-- The style uses bold outlines and solid shadows in plain CSS. The main buttons and text boxes are drawn, animated controls from an open source library. Its styles are added in a way the security policy allows, and its shared code is included once.
+- The style uses bold outlines and solid shadows in plain CSS. All buttons share one plain look, with only Publish filled and deleting in red. The text boxes are drawn, animated controls from an open source library. Its styles are added in a way the security policy allows, and its shared code is included once.
 - Converting and pack building share one page, so your own files and Telegram stickers go into the same pack.
 - No interface framework is used, as the app is small.
 - The link is made from the pack name, with a number added when that link is taken. Telegram requires it to end with the bot's username.
@@ -132,7 +136,7 @@ StickerKeep is built in small stages. Uncertain parts are proven with a small te
 
 ## 6. Testing & Findings
 
-StickerKeep has 32 unit tests, all passing. They cover resizing, frame timing, file type checks, pack link reading, the local server, the pack builder rules, the publishing steps and the mascot's mood rules. The server and publishing tests use a stand-in for Telegram.
+StickerKeep has 36 unit tests, all passing. They cover resizing, frame timing, file type checks, pack link reading, the local server, the pack builder rules, the publishing steps and the mascot's mood rules. The server and publishing tests use a stand-in for Telegram.
 
 The converter was also checked by hand. An animated sticker of 36 frames and 2.25 seconds went from 311 KB at 240 x 240 to 150 KB at 512 x 512 in about a second, and the browser-made sticker played in Telegram.
 
@@ -160,6 +164,9 @@ Publishing from the page was checked with a stand-in for Telegram, including a f
 - The animated controls have not been tested with a screen reader, on phones or outside Chrome and Edge.
 - A copy of a sticker made by another pack has its own id, so it is not recognised as a duplicate.
 - The emoji picker holds common emojis only and cannot be searched.
+- The browser can clear saved files and packs, such as when its site data is removed.
+- A saved sticker's preview is found by its place in its pack, so it can show the wrong picture if that pack changed. The right sticker is still published.
+- Publishing a saved pack again after a reload makes a new pack.
 - Publishing your own still picture has not been run against real Telegram.
 - Dragging from another website depends on it handing over the file. A drop that holds only a link is refused.
 - After a stopped publish, closing the page or changing the pack starts a new pack, and the unfinished one stays on Telegram.
@@ -187,6 +194,6 @@ Publishing from the page was checked with a stand-in for Telegram, including a f
 - **Editing**
   - Shapes, cropping, repositioning, margin removal and trimming.
 - **Accounts**
-  - Telegram login and saved drafts.
+  - Telegram login.
 - **Release**
   - Security review and public hosting.

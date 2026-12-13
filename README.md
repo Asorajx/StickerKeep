@@ -14,6 +14,8 @@ It is being built into a sticker studio that brings stickers from several source
 - Converts on your computer, without uploading the file
 - Imports Telegram packs by link and previews their stickers, using a local server and your own bot
 - Picks stickers from several packs and your own files, reorders them and sets their emojis from a built-in picker
+- Keeps your converted files in your browser until you delete them
+- Saves packs in your browser when you press Save, and lists them to open or delete
 - Publishes the pack to Telegram through your bot, and carries on if publishing stops part way
 - Has a mascot, Keepi, who reacts as you import, convert and pick stickers
 - Has a cartoon style, with light and dark themes that follow your system until you pick one
@@ -29,7 +31,7 @@ npm run dev
 
 Importing and publishing need your own Telegram bot. See [Development](docs/DEVELOPMENT.md#local-server).
 
-StickerKeep is built with TypeScript, Vite and Mediabunny. The animated buttons and text boxes come from [Sakuga VFX](https://github.com/finktheartist/sakuga-vfx) (MIT). Their licences are in [assets/licenses](assets/licenses/THIRD_PARTY_LICENSES.txt).
+StickerKeep is built with TypeScript, Vite and Mediabunny. The animated text boxes come from [Sakuga VFX](https://github.com/finktheartist/sakuga-vfx) (MIT). Their licences are in [assets/licenses](assets/licenses/THIRD_PARTY_LICENSES.txt).
 
 ## Documentation
 

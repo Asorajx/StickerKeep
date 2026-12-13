@@ -7,8 +7,23 @@ const count = document.querySelector<HTMLParagraphElement>('#count')!;
 export const picked: DraftSticker[] = [];
 const items = new Map<string, HTMLLIElement>();
 
+export const NOT_RUNNING = 'StickerKeep is not running on this computer.';
+
+/* A titled list of sticker tiles, for an imported pack or your own files. */
+export function stickerSection(name: string, title: string) {
+  const section = document.createElement('section');
+  const heading = document.createElement('h2');
+  const list = document.createElement('ul');
+
+  section.dataset.name = name;
+  heading.textContent = title;
+  list.className = 'stickers';
+  section.append(heading, list);
+  return section;
+}
+
 /* Draws one sticker's preview. Emojis come from other people, so they are only ever set as text. */
-export function stickerMedia({ pack, position, preview, emoji, source = `/api/packs/${pack}/${position}`, name = '' }: DraftSticker) {
+function stickerMedia({ pack, position, preview, emoji, source = `/api/packs/${pack}/${position}`, name = '' }: DraftSticker) {
   const label = emoji.join('') || name;
 
   if (preview === 'video') {
@@ -32,7 +47,7 @@ export function stickerMedia({ pack, position, preview, emoji, source = `/api/pa
   return text;
 }
 
-export function toggle(sticker: DraftSticker) {
+function toggle(sticker: DraftSticker) {
   if (add(picked, sticker)) {
     keepi.react('happy');
   } else {
@@ -54,7 +69,7 @@ export function sourceTile(draft: () => DraftSticker) {
   return item;
 }
 
-function button(text: string, label: string, onClick: () => void) {
+export function button(text: string, label: string, onClick: () => void) {
   const element = document.createElement('button');
 
   Object.assign(element, { type: 'button', textContent: text, onclick: onClick });
@@ -180,6 +195,3 @@ export function render() {
     tile.setAttribute('aria-pressed', String(picked.some((sticker) => sticker.id === tile.dataset.id)));
   }
 }
-
-/* The pack is not saved yet, so the browser asks before the page is left. */
-window.addEventListener('beforeunload', (event) => picked.length && event.preventDefault());

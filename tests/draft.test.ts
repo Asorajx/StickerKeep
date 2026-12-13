@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { add, move, parseEmojis, remove, type DraftSticker } from '../frontend/draft';
+import { add, describeSaved, fingerprint, move, parseEmojis, pickSaved, readFiles, readSaved, remove, toSaved, type DraftSticker } from '../frontend/draft';
 
 const sticker = (id: string): DraftSticker => ({ id, pack: 'abc', position: 0, format: 'static', preview: 'image', emoji: ['🙂'] });
 const ids = (stickers: DraftSticker[]) => stickers.map(({ id }) => id).join('');
@@ -34,4 +34,39 @@ test('accepts only emojis', () => {
   expect(parseEmojis('🙂a')).toEqual([]);
   expect(parseEmojis('1')).toEqual([]);
   expect(parseEmojis('🙂'.repeat(21))).toEqual([]);
+});
+
+test('saves a pack without its preview addresses, and reads it back', () => {
+  const own = { ...sticker('a'), pack: '', file: new Blob(['x']), source: 'blob:a' };
+  const saved = toSaved('Mine', [own, sticker('b')]);
+
+  expect(saved.stickers[0]).not.toHaveProperty('source');
+  expect(readSaved(saved)).toEqual(saved);
+  expect(fingerprint(saved.title, saved.stickers)).toBe(fingerprint('Mine', [own, sticker('b')]));
+  expect(fingerprint('Mine', [sticker('b'), own])).not.toBe(fingerprint('Mine', [own, sticker('b')]));
+});
+
+test('ignores a saved copy it cannot use', () => {
+  expect(readSaved(undefined)).toBeNull();
+  expect(readSaved({ version: 2, title: '', stickers: [] })).toBeNull();
+  expect(readSaved({ version: 1, title: 'x', stickers: [null, { id: 'a', emoji: [] }] })!.stickers).toEqual([]);
+});
+
+test('labels a saved pack, and picks the one to open', () => {
+  expect(describeSaved(toSaved(' ', [sticker('a')]))).toEqual({ name: 'Untitled', count: '1 sticker' });
+  expect(describeSaved(toSaved('Cats', [])).count).toBe('0 stickers');
+
+  const entries = [{ id: 'new' }, { id: 'old' }];
+
+  expect(pickSaved(entries, 'old')?.id).toBe('old');
+  expect(pickSaved(entries, 'gone')?.id).toBe('new');
+  expect(pickSaved(entries, null)?.id).toBe('new');
+  expect(pickSaved(entries, '')).toBeUndefined();
+});
+
+test('reads back your files, oldest first, and leaves out unusable ones', () => {
+  const record = (id: string, savedAt: number, bytes = 1) => ({ id, name: id, file: new Blob([new Uint8Array(bytes)]), still: false, savedAt });
+  const records = [record('b', 2), null, { id: 'c', name: 'c' }, record('big', 0, 300_000), record('a', 1)];
+
+  expect(readFiles(records).map(({ id }) => id)).toEqual(['a', 'b']);
 });

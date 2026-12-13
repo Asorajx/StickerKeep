@@ -24,6 +24,12 @@ export const INPUT = {
   frames: 300,
 };
 
+export function checkSize(file: Blob) {
+  if (file.size > INPUT.bytes) {
+    throw new Error('This file is larger than 10 MB.');
+  }
+}
+
 
 /* =========================
    Size and Timing

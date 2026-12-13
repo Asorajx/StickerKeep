@@ -4,12 +4,10 @@ import { parsePackName, type PackInfo } from '../shared/pack.ts';
 import { detectFormat } from './lib.ts';
 import { getSet, type Api } from './publish.ts';
 import { createPublisher } from './publishing.ts';
-import type { createDownload, Sticker, StickerSet } from './telegram.ts';
+import { stickerFormat, type createDownload, type Sticker, type StickerSet } from './telegram.ts';
 
 const PREVIEW_BYTES = 1_000_000;
 const CACHE_MS = 60_000;
-
-const format = (sticker: Sticker) => (sticker.is_video ? 'video' : sticker.is_animated ? 'animated' : 'static');
 
 /* An animated (TGS) sticker cannot be drawn by the page, so its still thumbnail is shown. */
 const previewId = (sticker: Sticker) => (sticker.is_animated ? sticker.thumbnail?.file_id : sticker.file_id);
@@ -80,7 +78,7 @@ export function createPackServer(api: Api, download: ReturnType<typeof createDow
           title: set.title,
           stickers: set.stickers.map((sticker) => ({
             id: sticker.file_unique_id,
-            format: format(sticker),
+            format: stickerFormat(sticker),
             emoji: sticker.emoji ?? '',
             preview: !previewId(sticker) ? null : sticker.is_video ? 'video' : 'image',
           })),

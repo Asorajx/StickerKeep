@@ -1,14 +1,11 @@
-import { picked } from './builder';
-import './effects';
+import { NOT_RUNNING, picked } from './builder';
 import { keepi } from './mascot/app';
 
 /* The parts that change the pack. The status stays outside, so it is still read out. */
-const locked = document.querySelectorAll<HTMLElement>('.columns > :not(.builder), #title, #picked');
+const locked = document.querySelectorAll<HTMLElement>('.columns > :not(.builder), #show-saved, #title, #picked, #save-pack');
 const title = document.querySelector<HTMLElement & { value: string }>('#title')!;
-const button = document.querySelector<HTMLElement & { disabled: boolean }>('#publish')!;
+const button = document.querySelector<HTMLButtonElement>('#publish')!;
 const status = document.querySelector<HTMLParagraphElement>('#publish-status')!;
-
-const NOT_RUNNING = 'StickerKeep is not running on this computer.';
 
 /* The same pack keeps the same link, so pressing Publish again never makes a second copy. */
 let last = { pack: '', link: '' };

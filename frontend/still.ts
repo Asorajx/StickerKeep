@@ -1,10 +1,8 @@
-import { fitSize, INPUT, TELEGRAM_STILL } from '../shared/limits';
+import { checkSize, fitSize, INPUT, TELEGRAM_STILL } from '../shared/limits';
 
 /* Resizes a still picture to sticker size. WebP keeps see-through parts, and quality drops until the file is small enough. */
 export async function encodeStill(file: File) {
-  if (file.size > INPUT.bytes) {
-    throw new Error('This file is larger than 10 MB.');
-  }
+  checkSize(file);
 
   const image = await createImageBitmap(file).catch(() => {
     throw new Error('This picture could not be read.');

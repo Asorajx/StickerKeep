@@ -4,12 +4,10 @@ import { TELEGRAM_STILL, TELEGRAM_VIDEO } from '../shared/limits.ts';
 import { MAX_STICKERS, MAX_TITLE, parseEmojis, parsePackName } from '../shared/pack.ts';
 import { detectFormat, linkName } from './lib.ts';
 import { getSet, publishPack, type Api, type Item } from './publish.ts';
-import { TelegramError, type Sticker, type StickerSet } from './telegram.ts';
+import { TelegramError, stickerFormat, type StickerSet } from './telegram.ts';
 
 /* Enough for 120 converted files at their largest, sent as text. */
 const BODY_BYTES = 85_000_000;
-
-const format = (sticker: Sticker) => (sticker.is_video ? 'video' : sticker.is_animated ? 'animated' : 'static');
 
 /* A problem with what was asked, with a message that is safe to show on the page. */
 class Refused extends Error {
@@ -95,7 +93,7 @@ async function readItems(api: Api, stickers: unknown) {
         throw new Refused('A sticker is no longer in its pack. Import that pack again.');
       }
 
-      item = { format: format(found), emoji: parseEmojis(emoji), fileId: found.file_id };
+      item = { format: stickerFormat(found), emoji: parseEmojis(emoji), fileId: found.file_id };
       id = found.file_unique_id;
     }
 
