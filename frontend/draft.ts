@@ -80,6 +80,26 @@ export function add(stickers: DraftSticker[], sticker: DraftSticker) {
   return true;
 }
 
+/* Adds several at once. Those already in are skipped, and those that did not fit are counted. */
+export function addAll(stickers: DraftSticker[], incoming: DraftSticker[]) {
+  let added = 0;
+  let left = 0;
+
+  for (const sticker of incoming) {
+    if (add(stickers, sticker)) {
+      added++;
+    } else if (!stickers.some((other) => other.id === sticker.id)) {
+      left++;
+    }
+  }
+
+  return { added, left };
+}
+
+type Area = { left: number; top: number; right: number; bottom: number };
+
+export const overlaps = (a: Area, b: Area) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
 export function move(stickers: DraftSticker[], from: number, to: number) {
   if (stickers[from] && stickers[to]) {
     stickers.splice(to, 0, ...stickers.splice(from, 1));

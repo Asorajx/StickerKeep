@@ -7,18 +7,25 @@ const count = document.querySelector<HTMLParagraphElement>('#count')!;
 export const picked: DraftSticker[] = [];
 const items = new Map<string, HTMLLIElement>();
 
+/* How to make each tile's sticker, so several can be added at once. */
+export const drafts = new WeakMap<Element, () => DraftSticker>();
+
 export const NOT_RUNNING = 'StickerKeep is not running on this computer.';
 
 /* A titled list of sticker tiles, for an imported pack or your own files. */
 export function stickerSection(name: string, title: string) {
   const section = document.createElement('section');
+  const head = document.createElement('div');
   const heading = document.createElement('h2');
   const list = document.createElement('ul');
 
   section.dataset.name = name;
   heading.textContent = title;
   list.className = 'stickers';
-  section.append(heading, list);
+  head.className = 'view-head';
+  head.append(heading, button('Select all', `Select all in ${title}`, () => {}));
+  head.lastElementChild!.className = 'select-all';
+  section.append(head, list);
   return section;
 }
 
@@ -64,6 +71,7 @@ export function sourceTile(draft: () => DraftSticker) {
 
   Object.assign(button, { type: 'button', onclick: () => toggle(draft()) });
   button.dataset.id = draft().id;
+  drafts.set(button, draft);
   button.append(stickerMedia(draft()));
   item.append(button);
   return item;

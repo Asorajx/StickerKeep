@@ -583,6 +583,26 @@ h1 span {
   animation: pop 0.3s;
 }
 
+/* A selected sticker has a tick, and waits for the Add button. */
+.stickers button.selected {
+  border-color: var(--accent);
+  background: var(--fill);
+}
+
+.stickers button.selected::before {
+  position: absolute;
+  right: -0.5rem;
+  bottom: -0.5rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  content: '✓';
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
 /* A sparkle marks a picked sticker. */
 .stickers button[aria-pressed='true']::after {
   position: absolute;
@@ -606,6 +626,38 @@ h1 span {
 
 #picked li {
   padding: 0.35rem;
+  border: var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+/* Dragging here draws a selection box, so it does not highlight text. */
+#packs {
+  user-select: none;
+}
+
+#packs .view-head {
+  margin: 1.5rem 0 0.75rem;
+}
+
+.select-box {
+  position: absolute;
+  z-index: 2;
+  border: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  pointer-events: none;
+}
+
+/* Stays in view while the stickers scroll. */
+#selection:not([hidden]) {
+  position: sticky;
+  bottom: 0.5rem;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 0.75rem;
   border: var(--line);
   border-radius: var(--radius);
   background: var(--surface);

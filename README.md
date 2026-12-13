@@ -15,6 +15,7 @@ It is being built into a sticker studio that brings stickers from several source
 - Imports Telegram packs by link and previews their stickers, using a local server and your own bot
 - Picks stickers from several packs and your own files, reorders them and sets their emojis from a built-in picker
 - Keeps your converted files in your browser until you delete them
+- Adds several stickers at once, with Ctrl + click, a selection box or Select all
 - Saves packs in your browser when you press Save, and lists them to open or delete
 - Publishes the pack to Telegram through your bot, and carries on if publishing stops part way
 - Has a mascot, Keepi, who reacts as you import, convert and pick stickers

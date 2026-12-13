@@ -31,6 +31,7 @@ StickerKeep converts the file on the user's computer and checks it against Teleg
 | Browser Conversion | An animated WebP becomes a VP9 WebM video sticker on the user's computer. |
 | Telegram Limits | One side is 512 pixels, up to 30 frames per second, 3 seconds and 256 KB, with no sound. |
 | Drag and Drop | Several files are chosen or dragged onto the page and converted one after another. A file that fails is named, and the rest carry on. |
+| Selecting Stickers | Ctrl + click, dragging a box with the mouse or Select all picks several stickers, and one button adds them to the pack. |
 | Saved Files | Each converted file is kept in this browser and listed again when the page is opened, until it is deleted. |
 | Saved Packs | Save keeps a pack in this browser, with its name, order, emojis and your converted files. Saved packs swaps the right side for the list, to open, delete or start a new pack. The last open pack returns with the page. |
 | Still Stickers | A PNG, JPEG or WebP picture is resized and saved as a WebP of up to 512 KB. |
@@ -75,6 +76,7 @@ The current implementation does not provide:
 | FR-10 | Carry on a stopped publish without adding a sticker twice. |
 | FR-11 | Save packs in the browser, then list, open and delete them, asking before anything unsaved or saved is lost. The question before deleting can be turned off. |
 | FR-12 | Keep each converted file until it is deleted, asking first. Packs that use it keep their own copy. |
+| FR-13 | Select several stickers and add them at once, skipping those already in the pack. |
 
 ### 3.2 Non-Functional Requirements
 
@@ -136,7 +138,7 @@ StickerKeep is built in small stages. Uncertain parts are proven with a small te
 
 ## 6. Testing & Findings
 
-StickerKeep has 36 unit tests, all passing. They cover resizing, frame timing, file type checks, pack link reading, the local server, the pack builder rules, the publishing steps and the mascot's mood rules. The server and publishing tests use a stand-in for Telegram.
+StickerKeep has 37 unit tests, all passing. They cover resizing, frame timing, file type checks, pack link reading, the local server, the pack builder rules, the publishing steps and the mascot's mood rules. The server and publishing tests use a stand-in for Telegram.
 
 The converter was also checked by hand. An animated sticker of 36 frames and 2.25 seconds went from 311 KB at 240 x 240 to 150 KB at 512 x 512 in about a second, and the browser-made sticker played in Telegram.
 

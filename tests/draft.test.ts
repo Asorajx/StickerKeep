@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { add, describeSaved, fingerprint, move, parseEmojis, pickSaved, readFiles, readSaved, remove, toSaved, type DraftSticker } from '../frontend/draft';
+import { add, addAll, describeSaved, fingerprint, move, overlaps, parseEmojis, pickSaved, readFiles, readSaved, remove, toSaved, type DraftSticker } from '../frontend/draft';
 
 const sticker = (id: string): DraftSticker => ({ id, pack: 'abc', position: 0, format: 'static', preview: 'image', emoji: ['🙂'] });
 const ids = (stickers: DraftSticker[]) => stickers.map(({ id }) => id).join('');
@@ -69,4 +69,16 @@ test('reads back your files, oldest first, and leaves out unusable ones', () => 
   const records = [record('b', 2), null, { id: 'c', name: 'c' }, record('big', 0, 300_000), record('a', 1)];
 
   expect(readFiles(records).map(({ id }) => id)).toEqual(['a', 'b']);
+});
+
+test('adds a selection, skipping duplicates and counting what does not fit', () => {
+  const stickers = Array.from({ length: 119 }, (_, index) => sticker(`n${index}`));
+
+  expect(addAll(stickers, [sticker('n0'), sticker('a'), sticker('b')])).toEqual({ added: 1, left: 1 });
+  expect(stickers).toHaveLength(120);
+
+  const area = { left: 0, top: 0, right: 10, bottom: 10 };
+
+  expect(overlaps(area, { left: 9, top: 9, right: 20, bottom: 20 })).toBe(true);
+  expect(overlaps(area, { left: 11, top: 0, right: 20, bottom: 10 })).toBe(false);
 });

@@ -212,7 +212,7 @@ document.querySelector('#new-pack')!.addEventListener('click', () => open(''));
 for (const type of ['click', 'input']) {
   document.addEventListener(type, (event) => {
     /* Adding a sticker shows the pack it went into. */
-    if (type === 'click' && (event.target as Element).closest('button[data-id]')) {
+    if (type === 'click' && (event.target as Element).closest('button[data-id], #add-selected')) {
       show(packView);
     }
 
