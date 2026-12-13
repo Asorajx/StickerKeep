@@ -1,4 +1,5 @@
 import { add, MAX_STICKERS, move, parseEmojis, remove, type DraftSticker } from './draft';
+import { keepi } from './mascot/app';
 
 const list = document.querySelector<HTMLOListElement>('#picked')!;
 const count = document.querySelector<HTMLParagraphElement>('#count')!;
@@ -6,9 +7,8 @@ const picked: DraftSticker[] = [];
 const items = new Map<string, HTMLLIElement>();
 
 /* Draws one sticker's preview. Emojis come from other people, so they are only ever set as text. */
-export function stickerMedia({ pack, position, preview, emoji }: DraftSticker) {
-  const source = `/api/packs/${pack}/${position}`;
-  const label = emoji.join('');
+export function stickerMedia({ pack, position, preview, emoji, source = `/api/packs/${pack}/${position}`, name = '' }: DraftSticker) {
+  const label = emoji.join('') || name;
 
   if (preview === 'video') {
     const video = document.createElement('video');
@@ -32,11 +32,25 @@ export function stickerMedia({ pack, position, preview, emoji }: DraftSticker) {
 }
 
 export function toggle(sticker: DraftSticker) {
-  if (!add(picked, sticker)) {
+  if (add(picked, sticker)) {
+    keepi.react('happy');
+  } else {
     remove(picked, sticker.id);
   }
 
   render();
+}
+
+/* A tile is a button that adds the sticker to your pack, or takes it out again. */
+export function sourceTile(draft: () => DraftSticker) {
+  const item = document.createElement('li');
+  const button = document.createElement('button');
+
+  Object.assign(button, { type: 'button', onclick: () => toggle(draft()) });
+  button.dataset.id = draft().id;
+  button.append(stickerMedia(draft()));
+  item.append(button);
+  return item;
 }
 
 function button(text: string, label: string, onClick: () => void) {

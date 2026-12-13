@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Only this site's own files may load. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Keepi preview</title>
+    <link rel="icon" href="/assets/icons/keepi-favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/frontend/style.css" />
+    <link rel="stylesheet" href="/frontend/mascot/keepi.css" />
+    <link rel="stylesheet" href="/frontend/mascot/preview.css" />
+    <script type="module" src="/frontend/theme.ts"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <div id="small"></div>
+        <h1>Sticker<span>Keep</span></h1>
+      </div>
+      <button id="theme" type="button" aria-label="Dark theme"></button>
+    </header>
+    <main>
+      <div id="stage"></div>
+      <p id="state" role="status"></p>
+      <h2>Moods</h2>
+      <div id="moods" class="controls"></div>
+      <h2>Events</h2>
+      <div id="events" class="controls"></div>
+      <h2>Colours</h2>
+      <div class="controls">
+        <label>Body <input type="color" data-colour="body" value="#a99aff" /></label>
+        <label>Corner <input type="color" data-colour="fold" value="#ff77b6" /></label>
+        <label>Eyes <input type="color" data-colour="eyes" value="#242040" /></label>
+        <label>Outline <input type="color" data-colour="outline" value="#f5f2ff" /></label>
+        <button id="reset" type="button">Reset</button>
+      </div>
+      <h2>Size</h2>
+      <input id="size" type="range" min="24" max="320" value="200" aria-label="Size" />
+    </main>
+    <script type="module" src="/frontend/mascot/preview.ts"></script>
+  </body>
+</html>

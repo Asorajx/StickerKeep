@@ -1,0 +1,38 @@
+<!-- Keepi's shapes. Colours and movement are in keepi.css. Parts hidden here are shown by a mood. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" class="keepi" role="img" aria-label="Keepi, the StickerKeep mascot">
+  <g class="keepi-motion">
+    <g class="keepi-pose" transform="rotate(-8 80 80)">
+      <g class="keepi-shadow" fill="#100E20" opacity=".55" transform="translate(4 5)">
+        <path d="M43 19H117Q141 19 141 43V104L104 141H43Q19 141 19 117V43Q19 19 43 19Z" stroke="#100E20" stroke-width="4" stroke-linejoin="round"/>
+      </g>
+      <path class="keepi-body keepi-outline" d="M43 19H117Q141 19 141 43V104L104 141H43Q19 141 19 117V43Q19 19 43 19Z" fill="#A99AFF" stroke="#F5F2FF" stroke-width="4" stroke-linejoin="round"/>
+      <g class="keepi-face">
+        <g class="keepi-look">
+          <g class="keepi-lids">
+            <g class="keepi-eyes">
+              <rect class="keepi-eye keepi-eye-left" x="47" y="51" width="19" height="39" rx="9.5" fill="#242040"/>
+              <rect class="keepi-eye keepi-eye-right" x="85" y="51" width="19" height="39" rx="9.5" fill="#242040"/>
+            </g>
+          </g>
+          <g class="keepi-happy" fill="none" stroke="#242040" stroke-width="8" stroke-linecap="round" opacity="0">
+            <path d="M48 76Q56.5 60 65 76"/>
+            <path d="M86 76Q94.5 60 103 76"/>
+          </g>
+        </g>
+      </g>
+      <path class="keepi-fold keepi-outline" d="M104 141V116Q104 104 116 104H141Z" fill="#FF77B6" stroke="#F5F2FF" stroke-width="3.5" stroke-linejoin="round"/>
+    </g>
+  </g>
+  <g class="keepi-sparkles" fill="#FF77B6" opacity="0">
+    <path class="keepi-sparkle" d="M14 14Q16 24 26 26Q16 28 14 38Q12 28 2 26Q12 24 14 14Z"/>
+    <path class="keepi-sparkle" d="M148 2Q150 12 160 14Q150 16 148 26Q146 16 136 14Q146 12 148 2Z"/>
+    <path class="keepi-sparkle" d="M152 112Q153.5 120.5 162 122Q153.5 123.5 152 132Q150.5 123.5 142 122Q150.5 120.5 152 112Z"/>
+  </g>
+  <text class="keepi-question" x="134" y="38" font-family="system-ui, sans-serif" font-size="44" font-weight="900" fill="#FF77B6" opacity="0">?</text>
+  <g class="keepi-zzz" font-family="system-ui, sans-serif" font-weight="900" fill="#FF77B6" opacity="0">
+    <text class="keepi-z" x="126" y="42" font-size="18">z</text>
+    <text class="keepi-z" x="139" y="28" font-size="23">z</text>
+    <text class="keepi-z" x="153" y="12" font-size="28">Z</text>
+  </g>
+  <path class="keepi-impact" d="M17 49 1 43M24 22 11 9M49 12 45 -3M143 61 158 56M17 112 3 121M43 146 37 158" fill="none" stroke="#FF77B6" stroke-width="6" stroke-linecap="round" opacity="0"/>
+</svg>

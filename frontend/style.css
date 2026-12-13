@@ -1,65 +1,387 @@
+/* =========================
+   Variables
+   ========================= */
+
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f6f5ff, #15142b);
+  --surface: light-dark(#ffffff, #211f42);
+  --ink: light-dark(#1d1c52, #eceaff);
+  --muted: light-dark(#55568a, #b9b7e0);
+  --soft: light-dark(#e6e8ff, #34316b);
+  --fill: light-dark(#b9bffa, #4b4f9e);
+  --shade: light-dark(#9aa1ec, #0a0917);
+  --accent: light-dark(#c4185f, #ff77b0);
+  --on-accent: light-dark(#ffffff, #2a0718);
+  --danger: light-dark(#b42318, #ff8a80);
+  --line: 2px solid var(--ink);
+  --radius: 0.75rem;
+
+  /* Colours the drawn button reads. */
+  --sk-card: var(--surface);
+  --sk-ink: var(--ink);
+  --sk-soft: var(--shade);
+}
+
+/* The theme button overrides the system's choice. */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+
+/* =========================
+   Base Styles
+   ========================= */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
+  background: var(--bg);
+  color: var(--ink);
   font-family: system-ui, sans-serif;
 }
 
 main {
-  max-width: 36rem;
+  max-width: 40rem;
   margin: 0 auto;
   padding: 1rem;
+}
+
+h2 {
+  margin: 1.5rem 0 0.75rem;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+a {
+  color: var(--accent);
+}
+
+/* Buttons sit on a solid shadow and squash flat into it when pressed. */
+button,
+::file-selector-button {
+  padding: 0.45rem 1rem;
+  border: var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 3px 3px 0 var(--shade);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 80ms, box-shadow 80ms;
+}
+
+button:active,
+::file-selector-button:active {
+  box-shadow: none;
+  transform: translate(3px, 3px) scale(1.03, 0.94);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+input[type='text'] {
+  min-width: 0;
+  padding: 0.45rem 0.75rem;
+  border: var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+input::placeholder {
+  color: var(--muted);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#status,
+#file-status {
+  font-weight: 700;
+}
+
+#status.error,
+#file-status.error {
+  color: var(--danger);
+}
+
+pre {
+  overflow-x: auto;
+  color: var(--muted);
+}
+
+
+/* =========================
+   Header
+   ========================= */
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  border-bottom: var(--line);
+  background: var(--surface);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* The second word takes Keepi's colour, darkened on the light theme so it stays readable. */
+h1 span {
+  color: light-dark(#5b4bc4, #a99aff);
+}
+
+#theme {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border-radius: 50%;
+}
+
+#theme svg {
+  width: 1.9rem;
+  height: 1.9rem;
+  overflow: visible;
+  /* The outline is painted under the fill, so it never eats into small shapes. */
+  paint-order: stroke;
+  stroke: var(--ink);
+  stroke-width: 3.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  transition: transform 0.2s;
+}
+
+#theme:hover svg {
+  transform: rotate(-15deg) scale(1.1);
+}
+
+#theme .sun,
+#theme[aria-pressed='true'] .moon {
+  display: none;
+}
+
+#theme[aria-pressed='true'] .sun {
+  display: block;
+}
+
+/* The sun is only seen on the dark theme, so it has a warm outline there. */
+#theme .sun {
+  stroke: #a84f00;
+}
+
+.sun .rays {
+  fill: #ff9f1c;
+}
+
+.sun .face {
+  fill: #ffd23f;
+}
+
+.moon .face {
+  fill: #aab2ff;
+}
+
+.moon .star {
+  fill: #ff5fa8;
+  stroke-width: 2.5;
+}
+
+#theme .eyes,
+#theme .smile {
+  fill: none;
+  stroke: #6b2f00;
+  stroke-width: 1.7;
+}
+
+#theme .moon .eyes,
+#theme .moon .smile {
+  stroke: #1d1c52;
+}
+
+#theme.switched svg {
+  animation: swap 0.4s;
+}
+
+@keyframes swap {
+  from {
+    transform: rotate(-120deg) scale(0.3);
+  }
+
+  65% {
+    transform: rotate(12deg) scale(1.2);
+  }
+}
+
+
+/* =========================
+   Converter
+   ========================= */
+
+#file {
+  width: 100%;
+  font: inherit;
+  font-weight: 700;
+  margin-top: 1rem;
+  padding: 2rem 1rem;
+  border: 2px dashed var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+::file-selector-button {
+  margin-right: 1rem;
 }
 
 .previews {
   display: flex;
   gap: 1rem;
+  margin: 1.25rem 0;
 }
 
 .previews > * {
   flex: 1;
   min-width: 0;
+  border: var(--line);
+  border-radius: var(--radius);
+  box-shadow: 4px 4px 0 var(--shade);
   object-fit: contain;
 }
 
+#info {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+/* The two backgrounds of a chat, so these stay the same in both themes. */
 .light {
   background: #fff;
-  outline: 1px solid #ccc;
 }
 
 .dark {
   background: #17212b;
 }
 
-pre {
-  overflow-x: auto;
+
+/* =========================
+   Studio
+   ========================= */
+
+.studio {
+  max-width: 76rem;
 }
 
-.zone {
-  padding: 4rem 1rem;
-  border: 2px dashed #888;
-  text-align: center;
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: start;
 }
 
-#files img {
-  max-width: 100%;
+.columns > section {
+  padding: 1rem;
+  border: var(--line);
+  border-radius: 1.25rem;
+  background: var(--surface);
+  box-shadow: 5px 5px 0 var(--shade);
 }
 
-#files a {
-  display: block;
+.builder {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
 }
 
 #import {
   display: flex;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.75rem;
 }
 
 #link {
   flex: 1;
+  min-width: 0;
+  --sk-input-width: 100%;
+}
+
+#status:empty,
+#file-status:empty {
+  margin: 0;
+}
+
+/* Keepi waits below the empty count, then steps beside it once the pack has a sticker. */
+.pack-status {
+  display: flex;
+  flex-direction: column;
+}
+
+#keepi {
+  --keepi-size: 9rem;
+  align-self: center;
+  margin: 1rem 0;
+}
+
+#keepi .keepi {
+  display: block;
+  transition: width 0.3s, height 0.3s;
+}
+
+.builder:has(#picked li) .pack-status {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.builder:has(#picked li) #keepi {
+  --keepi-size: 3.5rem;
+  margin: 0 0.5rem 0 0;
+}
+
+#title {
+  display: block;
+  --sk-input-width: 100%;
+}
+
+#count {
+  color: var(--muted);
+  font-weight: 700;
 }
 
 .stickers {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
-  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 0.75rem;
   padding: 0;
   list-style: none;
 }
@@ -74,16 +396,38 @@ pre {
 }
 
 .stickers button[data-id] {
-  padding: 0.25rem;
-  border: 2px solid transparent;
-  border-radius: 0.5rem;
-  background: none;
-  cursor: pointer;
+  position: relative;
+  padding: 0.5rem;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.stickers button[data-id]:hover {
+  border-color: var(--ink);
+  transform: translateY(-3px) rotate(-2deg);
+}
+
+.stickers button[data-id]:active {
+  transform: scale(1.06, 0.9);
 }
 
 .stickers button[aria-pressed='true'] {
-  border-color: #2481cc;
-  background: #e8f3fb;
+  border-color: var(--ink);
+  background: var(--soft);
+  box-shadow: 4px 4px 0 var(--shade);
+  animation: pop 0.3s;
+}
+
+/* A sparkle marks a picked sticker. */
+.stickers button[aria-pressed='true']::after {
+  position: absolute;
+  top: -0.6rem;
+  right: -0.6rem;
+  width: 1.6rem;
+  height: 1.6rem;
+  background: var(--accent);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  content: '';
 }
 
 .stickers img,
@@ -94,10 +438,46 @@ pre {
   object-fit: contain;
 }
 
+#picked li {
+  padding: 0.35rem;
+  border: var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
 .thumbnail {
   cursor: grab;
   touch-action: none;
   user-select: none;
+}
+
+#picked input {
+  width: 100%;
+  margin: 0.35rem 0;
+  padding: 0.2rem;
+  text-align: center;
+}
+
+#picked input:invalid {
+  border-color: var(--danger);
+  background: var(--soft);
+}
+
+#picked li div:last-child {
+  display: flex;
+  gap: 0.25rem;
+}
+
+#picked li div:last-child button {
+  flex: 1;
+  min-width: 0;
+  padding: 0.1rem;
+  border-radius: 0.5rem;
+  box-shadow: none;
+}
+
+#picked li div:last-child button:hover {
+  background: var(--fill);
 }
 
 .dragging {
@@ -108,10 +488,9 @@ pre {
   cursor: grabbing;
 }
 
-.drop-target {
-  border-radius: 0.5rem;
-  outline: 2px solid #2481cc;
-  background: #e8f3fb;
+#picked li.drop-target {
+  background: var(--fill);
+  box-shadow: 4px 4px 0 var(--accent);
 }
 
 /* Ignoring the pointer lets the place under the picture be found. */
@@ -122,7 +501,7 @@ pre {
   place-items: center;
   aspect-ratio: 1;
   font-size: 2rem;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) rotate(-7deg) scale(1.1);
   pointer-events: none;
 }
 
@@ -133,46 +512,40 @@ pre {
   object-fit: contain;
 }
 
-#picked input {
-  box-sizing: border-box;
-  width: 100%;
+@keyframes pop {
+  30% {
+    transform: scale(1.12, 0.88);
+  }
+
+  60% {
+    transform: scale(0.94, 1.08);
+  }
+}
+
+
+/* =========================
+   Drop Test
+   ========================= */
+
+.zone {
+  padding: 4rem 1rem;
+  border: 2px dashed var(--ink);
+  border-radius: var(--radius);
   text-align: center;
 }
 
-#picked input:invalid {
-  border-color: #c0392b;
+#files img {
+  max-width: 100%;
 }
 
-#picked li div:last-child {
-  display: flex;
+#files a {
+  display: block;
 }
 
-#picked li div:last-child button {
-  flex: 1;
-}
 
-.studio {
-  max-width: 72rem;
-}
-
-.columns {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2rem;
-  align-items: start;
-}
-
-.builder {
-  position: sticky;
-  top: 1rem;
-  max-height: calc(100vh - 2rem);
-  overflow-y: auto;
-}
-
-#title {
-  box-sizing: border-box;
-  width: 100%;
-}
+/* =========================
+   Responsive
+   ========================= */
 
 @media (max-width: 48rem) {
   .columns {
@@ -182,5 +555,14 @@ pre {
   .builder {
     position: static;
     max-height: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

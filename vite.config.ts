@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
@@ -21,14 +22,26 @@ function localServer(): Plugin {
   };
 }
 
+/* The licences ask that their notices go wherever the code goes, so the built site carries them. */
+function licences(): Plugin {
+  return {
+    name: 'licences',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'THIRD_PARTY_LICENSES.txt', source: readFileSync('assets/licenses/THIRD_PARTY_LICENSES.txt') });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [localServer()],
+  plugins: [localServer(), licences()],
   server: {
     proxy: { '/api': { target: `http://127.0.0.1:${SERVER_PORT}`, changeOrigin: true } },
   },
   build: {
+    /* Small files stay as files, as the pages' security policy does not allow them inside the page. */
+    assetsInlineLimit: 0,
     rolldownOptions: {
-      input: ['index.html', 'packs.html', 'drop.html'],
+      input: ['index.html', 'drop.html'],
     },
   },
 });

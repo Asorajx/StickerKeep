@@ -2,7 +2,7 @@
 
 StickerKeep turns animated WebP stickers into Telegram video stickers, in your browser.
 
-It is being built into a sticker studio that brings stickers from several sources together and publishes them as your own Telegram pack. Today it converts one sticker at a time, and lets you assemble a pack from the stickers in Telegram packs you import by link.
+It is being built into a sticker studio that brings stickers from several sources together and publishes them as your own Telegram pack. Today it assembles a pack, on one page, from the stickers in Telegram packs you import by link and from your own files, which it converts one at a time.
 
 ## Features
 
@@ -11,7 +11,9 @@ It is being built into a sticker studio that brings stickers from several source
 - Shows the original beside the sticker on light and dark backgrounds
 - Converts on your computer, without uploading the file
 - Imports Telegram packs by link and previews their stickers, using a local server and your own bot
-- Picks stickers from several packs, reorders them and sets their emojis
+- Picks stickers from several packs and your own files, reorders them and sets their emojis
+- Has a mascot, Keepi, who reacts as you import, convert and pick stickers
+- Has a cartoon style, with light and dark themes that follow your system until you pick one
 
 ## Running from source
 
@@ -22,7 +24,7 @@ npm install
 npm run dev
 ```
 
-StickerKeep is built with TypeScript, Vite and Mediabunny.
+StickerKeep is built with TypeScript, Vite and Mediabunny. The animated buttons and text boxes come from [Sakuga VFX](https://github.com/finktheartist/sakuga-vfx) (MIT). Their licences are in [assets/licenses](assets/licenses/THIRD_PARTY_LICENSES.txt).
 
 ## Documentation
 

@@ -4,7 +4,14 @@ import type { PackInfo } from '../shared/pack';
 export const MAX_STICKERS = 120;
 const MAX_EMOJIS = 20;
 
-export type DraftSticker = Omit<PackInfo['stickers'][number], 'emoji'> & { pack: string; position: number; emoji: string[] };
+export type DraftSticker = Omit<PackInfo['stickers'][number], 'emoji'> & {
+  pack: string;
+  position: number;
+  emoji: string[];
+  /* Set only for your own files, which have no pack on Telegram. */
+  source?: string;
+  name?: string;
+};
 
 /* Splits typed text into emojis, or returns none when something else is in it. */
 export function parseEmojis(text: string) {

@@ -6,7 +6,7 @@ Duration: 12 December 2026 - in progress
 
 StickerKeep is a web app for making and collecting Telegram stickers.
 
-It currently converts an animated WebP sticker into a Telegram video sticker in the browser. It can also import Telegram packs by link and assemble a new pack from their stickers. The pack builder is being extended to bring stickers from Telegram packs and local files together and publish them as a new pack.
+It currently converts an animated WebP sticker into a Telegram video sticker in the browser. It can also import Telegram packs by link, and assemble a new pack from their stickers and converted files on one page. The pack builder is being extended to publish it as a new pack.
 
 ### 1.1 Problem
 
@@ -33,7 +33,9 @@ StickerKeep converts the file on the user's computer and checks it against Teleg
 | Transparency | See-through and soft edges are kept. |
 | Comparison | The original is shown beside the sticker on light and dark backgrounds. |
 | Pack Import | Stickers from Telegram packs are previewed after pasting a link. |
-| Pack Builder | Stickers from several packs are picked, reordered and given emojis. |
+| Pack Builder | Stickers from several packs and converted files are picked, reordered and given emojis. |
+| Mascot | Keepi, a sticker with two eyes, waits in the pack box and reacts to what happens. A still copy is the logo and browser tab icon. It does not move when the system asks for less motion. |
+| Themes | A cartoon style with light and dark themes. They follow the system until one is picked, which the browser remembers. Motion is reduced when the system asks for it. |
 
 ## 2. Scope
 
@@ -44,7 +46,7 @@ The current implementation does not provide:
 - A moving preview of TGS stickers, which are shown as a still picture
 - A hosted server, as the local server runs only on the user's own computer
 - Telegram login
-- Drag and drop in the converter
+- Drag and drop of files onto the page
 - Still pictures or video files as input
 - Trimming or speeding up long animations
 - Editing, such as cropping and shapes
@@ -60,9 +62,9 @@ The current implementation does not provide:
 | FR-02 | Produce a WebM video sticker within Telegram's size, length and frame rate limits. |
 | FR-03 | Lower the quality until the sticker fits the file size limit, and say so when it cannot. |
 | FR-04 | Refuse animations longer than 3 seconds with a short reason. |
-| FR-05 | Show the original and the sticker, and offer the sticker as a download. |
+| FR-05 | Show the original and the sticker, offer the sticker as a download and list it for picking. |
 | FR-06 | Import a Telegram pack from its link and preview its stickers. |
-| FR-07 | Pick up to 120 stickers from imported packs, never the same one twice. |
+| FR-07 | Pick up to 120 stickers from imported packs and converted files, never the same one twice. |
 | FR-08 | Reorder and remove picked stickers, set their emojis and name the pack. |
 
 ### 3.2 Non-Functional Requirements
@@ -87,6 +89,7 @@ The current implementation does not provide:
 | Vite | Development server and production build |
 | WebCodecs | Reading image frames and encoding video |
 | Mediabunny | Writing WebM with transparency |
+| Sakuga VFX | Animated buttons and text boxes |
 | Node.js | The local server |
 | Telegram Bot API | Reading and publishing sticker packs |
 | Vitest | Unit tests |
@@ -105,7 +108,9 @@ The current implementation does not provide:
 - Frames are placed on a 30 per second grid, so faster animations keep their length.
 - Sticker sides are rounded to even numbers, because an odd side stopped transparent encoding from finishing.
 - The page reaches the server through the development server, so it still loads only from its own address.
-- No interface framework is used, as the current pages are small.
+- The style uses bold outlines and solid shadows in plain CSS. The main buttons and text boxes are drawn, animated controls from an open source library. Its styles are added in a way the security policy allows, and its shared code is included once.
+- Converting and pack building share one page, so your own files and Telegram stickers go into the same pack.
+- No interface framework is used, as the app is small.
 - The pack builder will use a bot, because only a bot can publish packs from a web app without holding a user's account session.
 
 ### 4.4 Installation & Usage
@@ -118,7 +123,7 @@ StickerKeep is built in small stages. Uncertain parts are proven with a small te
 
 ## 6. Testing & Findings
 
-StickerKeep has 18 unit tests, all passing. They cover resizing, frame timing, file type checks, pack link reading, the local server, the pack builder rules and the publishing steps. The server and publishing tests use a stand-in for Telegram.
+StickerKeep has 23 unit tests, all passing. They cover resizing, frame timing, file type checks, pack link reading, the local server, the pack builder rules, the publishing steps and the mascot's mood rules. The server and publishing tests use a stand-in for Telegram.
 
 The converter was also checked by hand. An animated sticker of 36 frames and 2.25 seconds went from 311 KB at 240 x 240 to 150 KB at 512 x 512 in about a second, and the browser-made sticker played in Telegram.
 
@@ -141,6 +146,7 @@ A test script was run against Telegram with a test bot:
 - A small original looks soft when enlarged to 512 pixels.
 - Copying other people's stickers into a new pack may infringe their rights. Public use needs a privacy policy and a way to delete data.
 - Telegram login has not been tested.
+- The animated controls have not been tested with a screen reader, on phones or outside Chrome and Edge.
 - A copy of a sticker made by another pack has its own id, so it is not recognised as a duplicate.
 - A connection lost in the middle of publishing has not been tested.
 
@@ -163,7 +169,7 @@ A test script was run against Telegram with a test bot:
 
 - **Pack Builder**
   - Publish the pack.
-  - Add local files by drag and drop or file picker.
+  - Add local files by drag and drop, several at once.
 - **Editing**
   - Shapes, cropping, repositioning, margin removal and trimming.
 - **Accounts**

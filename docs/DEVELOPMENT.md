@@ -25,22 +25,30 @@ npm test         # unit tests
 
 | Folder | Holds |
 |---|---|
+| `assets/licenses/` | Third-party licence notices, copied into the built site |
 | `frontend/` | Code for the pages, including the converter |
+| `assets/icons/` | Keepi's drawing, and the still one for the logo and tab |
+| `frontend/mascot/` | Keepi's moods, styles and preview page code |
+| `frontend/vendor/` | Third-party code, with its licence |
 | `backend/` | Local server, Telegram requests and pack publishing |
 | `shared/` | Sticker limits, file type checks and pack links |
 | `tests/` | Unit tests |
 | `poc/` | Script and test stickers for trying Telegram's behaviour |
 | `docs/` | Documentation |
 
+## Licence notices
+
+Update `assets/licenses/THIRD_PARTY_LICENSES.txt` when software that ships with the app is added, removed or updated. A unit test fails when the version of Mediabunny in it is out of date.
+
 ## Pages
 
-- `index.html` is the converter.
-- `packs.html` imports Telegram packs. It needs the local server.
+- `index.html` is the app. It converts files and imports Telegram packs into one pack. Importing needs the local server.
+- `keepi.html` previews the mascot's moods and colours. It is served by `npm run dev` and is not part of the build.
 - `drop.html` is a temporary page that shows what the browser receives from a drag and drop. It is to be removed before release.
 
 ## Local server
 
-The pack page reads Telegram through a server on your computer, which holds the bot token. It listens only on `127.0.0.1` and refuses requests from other websites.
+The app reads Telegram through a server on your computer, which holds the bot token. It listens only on `127.0.0.1` and refuses requests from other websites.
 
 Make a settings file named `.stickerkeep.env` in your user folder, as described in [poc/README.md](../poc/README.md). Then start both servers:
 
@@ -48,7 +56,7 @@ Make a settings file named `.stickerkeep.env` in your user folder, as described 
 npm run dev
 ```
 
-Open `http://localhost:5173/packs.html`. The local server restarts by itself when its code changes. Without a settings file, only the converter works.
+Open `http://localhost:5173`. The local server restarts by itself when its code changes. Without a settings file, only converting works.
 
 ## Telegram tests
 

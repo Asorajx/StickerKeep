@@ -1,0 +1,12 @@
+<!-- Keepi, standing still, for the browser tab and the header. Thicker lines and larger eyes keep it clear when small. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 4 152 152">
+  <style>
+    .edge { stroke: #1d1c52; }
+    @media (prefers-color-scheme: dark) { .edge { stroke: #f5f2ff; } }
+  </style>
+  <g transform="rotate(-8 80 80)" stroke-linejoin="round">
+    <path class="edge" d="M43 19H117Q141 19 141 43V104L104 141H43Q19 141 19 117V43Q19 19 43 19Z" fill="#a99aff" stroke-width="8"/>
+    <path d="M44 78Q56 55 68 78M84 78Q96 55 108 78" fill="none" stroke="#242040" stroke-width="11" stroke-linecap="round"/>
+    <path class="edge" d="M104 141V116Q104 104 116 104H141Z" fill="#ff77b6" stroke-width="7"/>
+  </g>
+</svg>

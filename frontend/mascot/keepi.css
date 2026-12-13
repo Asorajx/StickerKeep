@@ -1,0 +1,431 @@
+/* =========================
+   Colours
+   ========================= */
+
+/* Set any --keepi- colour to change it. The light theme needs a dark outline to show on white. */
+.keepi {
+  width: var(--keepi-size, 10rem);
+  height: var(--keepi-size, 10rem);
+  overflow: visible;
+  cursor: pointer;
+}
+
+.keepi .keepi-body {
+  fill: var(--keepi-body, #a99aff);
+}
+
+.keepi .keepi-fold {
+  fill: var(--keepi-fold, #ff77b6);
+}
+
+.keepi .keepi-outline {
+  stroke: var(--keepi-outline, light-dark(#1d1c52, #f5f2ff));
+}
+
+.keepi .keepi-eye {
+  fill: var(--keepi-eyes, #242040);
+}
+
+.keepi .keepi-happy {
+  stroke: var(--keepi-eyes, #242040);
+}
+
+.keepi .keepi-shadow,
+.keepi .keepi-shadow path {
+  fill: var(--keepi-shadow, light-dark(#9aa1ec, #100e20));
+  stroke: var(--keepi-shadow, light-dark(#9aa1ec, #100e20));
+}
+
+/* The marks around Keepi use the corner's colour. */
+.keepi .keepi-sparkles,
+.keepi .keepi-question,
+.keepi .keepi-zzz {
+  fill: var(--keepi-fold, #ff77b6);
+}
+
+.keepi .keepi-impact {
+  stroke: var(--keepi-fold, #ff77b6);
+}
+
+
+/* =========================
+   Parts
+   ========================= */
+
+/* Keepi squashes and stretches from its base. */
+.keepi .keepi-motion {
+  transform-origin: 80px 141px;
+  transition: rotate 0.25s;
+}
+
+.keepi .keepi-look {
+  translate: var(--keepi-look-x, 0px) var(--keepi-look-y, 0px);
+  transition: translate 0.12s;
+}
+
+/* Closed eyes do not follow the pointer. */
+.keepi[data-state='sleeping'] .keepi-look {
+  translate: none;
+}
+
+.keepi .keepi-eye,
+.keepi .keepi-lids,
+.keepi .keepi-sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.keepi .keepi-eye {
+  transition: scale 0.15s, rotate 0.15s;
+}
+
+.keepi .keepi-lids {
+  transition: scale 0.08s;
+}
+
+.keepi.blink .keepi-lids {
+  scale: 1 0.1;
+}
+
+.keepi .keepi-fold {
+  transform-origin: 104px 104px;
+}
+
+
+/* =========================
+   Moods
+   ========================= */
+
+.keepi[data-state='idle'] .keepi-motion {
+  animation: keepi-breathe 4s ease-in-out infinite;
+}
+
+.keepi[data-state='curious'] .keepi-motion {
+  animation: keepi-breathe 3s ease-in-out infinite;
+  rotate: 8deg;
+}
+
+.keepi[data-state='curious'] .keepi-eye {
+  scale: 1.08;
+}
+
+.keepi[data-state='excited'] .keepi-motion {
+  animation: keepi-bounce 0.55s ease-in-out infinite;
+}
+
+.keepi[data-state='excited'] .keepi-eye {
+  scale: 1.3 1.15;
+}
+
+.keepi[data-state='excited'] .keepi-fold {
+  animation: keepi-flap 0.55s ease-in-out infinite;
+}
+
+.keepi[data-state='processing'] .keepi-motion {
+  animation: keepi-breathe 1.2s ease-in-out infinite;
+}
+
+.keepi[data-state='processing'] .keepi-eye {
+  scale: 1 0.55;
+}
+
+.keepi[data-state='processing'] .keepi-eyes {
+  animation: keepi-scan 1.2s ease-in-out infinite;
+}
+
+/* Smiling eyes replace the open ones. */
+.keepi:is([data-state='happy'], [data-state='celebrating'], [data-state='published']) .keepi-eyes {
+  opacity: 0;
+}
+
+.keepi:is([data-state='happy'], [data-state='celebrating'], [data-state='published']) .keepi-happy {
+  opacity: 1;
+}
+
+.keepi[data-state='happy'] .keepi-motion {
+  animation: keepi-bounce 0.6s ease-in-out;
+}
+
+.keepi[data-state='celebrating'] .keepi-motion {
+  animation: keepi-jump 0.6s ease-in-out 3;
+}
+
+.keepi[data-state='published'] .keepi-motion {
+  animation: keepi-leap 0.8s ease-in-out 4;
+}
+
+.keepi:is([data-state='celebrating'], [data-state='published']) .keepi-fold {
+  animation: keepi-flap 0.3s ease-in-out infinite;
+}
+
+.keepi:is([data-state='celebrating'], [data-state='published']) .keepi-sparkles {
+  opacity: 1;
+}
+
+.keepi:is([data-state='celebrating'], [data-state='published']) .keepi-sparkle {
+  animation: keepi-twinkle 0.6s ease-in-out infinite;
+}
+
+.keepi[data-state='published'] .keepi-sparkle {
+  scale: 1.5;
+}
+
+.keepi .keepi-sparkle:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.keepi .keepi-sparkle:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+.keepi[data-state='confused'] .keepi-motion {
+  rotate: -12deg;
+}
+
+.keepi[data-state='confused'] .keepi-eye-left {
+  scale: 1 0.6;
+}
+
+.keepi[data-state='confused'] .keepi-eye-right {
+  scale: 1.2;
+}
+
+.keepi[data-state='confused'] .keepi-question {
+  animation: keepi-bob 1s ease-in-out infinite;
+  opacity: 1;
+}
+
+.keepi[data-state='sleeping'] .keepi-motion {
+  animation: keepi-breathe 5.5s ease-in-out infinite;
+}
+
+.keepi[data-state='sleeping'] .keepi-eye {
+  scale: 1.15 0.14;
+}
+
+.keepi[data-state='sleeping'] .keepi-zzz {
+  opacity: 1;
+}
+
+.keepi[data-state='sleeping'] .keepi-z {
+  animation: keepi-drift 2.4s ease-in-out infinite;
+}
+
+.keepi .keepi-z:nth-child(2) {
+  animation-delay: 0.4s;
+}
+
+.keepi .keepi-z:nth-child(3) {
+  animation-delay: 0.8s;
+}
+
+.keepi[data-state='annoyed'] .keepi-motion {
+  animation: keepi-shake 0.45s ease-in-out 2;
+}
+
+.keepi[data-state='annoyed'] .keepi-eye {
+  scale: 1.1 0.35;
+}
+
+.keepi[data-state='annoyed'] .keepi-eye-left {
+  rotate: 14deg;
+}
+
+.keepi[data-state='annoyed'] .keepi-eye-right {
+  rotate: -14deg;
+}
+
+.keepi[data-state='startled'] .keepi-motion {
+  animation: keepi-startle 0.6s ease-out;
+}
+
+.keepi[data-state='startled'] .keepi-eye {
+  scale: 1.35 1.25;
+}
+
+.keepi[data-state='startled'] .keepi-impact {
+  animation: keepi-impact 0.9s ease-out;
+  opacity: 1;
+}
+
+.keepi[data-state='waking'] .keepi-motion {
+  animation: keepi-stretch 1.2s ease-in-out;
+}
+
+.keepi[data-state='waking'] .keepi-eye {
+  animation: keepi-wake 1.2s;
+}
+
+
+/* =========================
+   Movement
+   ========================= */
+
+@keyframes keepi-breathe {
+  50% {
+    transform: scale(1.025, 0.975);
+  }
+}
+
+@keyframes keepi-bounce {
+  25% {
+    transform: scale(1.14, 0.84);
+  }
+
+  60% {
+    transform: translateY(-16px) scale(0.92, 1.1);
+  }
+
+  85% {
+    transform: scale(1.07, 0.93);
+  }
+}
+
+@keyframes keepi-jump {
+  20% {
+    transform: scale(1.18, 0.8);
+  }
+
+  55% {
+    transform: translateY(-30px) scale(0.88, 1.14);
+  }
+
+  82% {
+    transform: scale(1.12, 0.88);
+  }
+}
+
+@keyframes keepi-leap {
+  20% {
+    transform: scale(1.24, 0.74);
+  }
+
+  55% {
+    transform: translateY(-44px) rotate(12deg) scale(0.84, 1.2);
+  }
+
+  82% {
+    transform: scale(1.16, 0.84);
+  }
+}
+
+@keyframes keepi-flap {
+  50% {
+    transform: scale(1.18) rotate(-6deg);
+  }
+}
+
+@keyframes keepi-scan {
+  25% {
+    transform: translateX(-7px);
+  }
+
+  75% {
+    transform: translateX(7px);
+  }
+}
+
+@keyframes keepi-twinkle {
+  0%,
+  100% {
+    transform: scale(0.4) rotate(0deg);
+  }
+
+  50% {
+    transform: scale(1.15) rotate(45deg);
+  }
+}
+
+@keyframes keepi-bob {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes keepi-drift {
+  0% {
+    opacity: 0;
+    transform: translate(-6px, 8px);
+  }
+
+  40%,
+  70% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(4px, -6px);
+  }
+}
+
+@keyframes keepi-shake {
+  20%,
+  60% {
+    transform: translateX(-10px) rotate(-5deg);
+  }
+
+  40%,
+  80% {
+    transform: translateX(10px) rotate(5deg);
+  }
+}
+
+@keyframes keepi-startle {
+  20% {
+    transform: translateY(-22px) scale(0.82, 1.24);
+  }
+
+  60% {
+    transform: scale(1.18, 0.82);
+  }
+}
+
+@keyframes keepi-impact {
+  from {
+    stroke-width: 11;
+  }
+
+  to {
+    opacity: 0;
+    stroke-width: 2;
+  }
+}
+
+@keyframes keepi-stretch {
+  50% {
+    transform: scale(1.12, 0.86);
+  }
+
+  75% {
+    transform: scale(0.92, 1.1);
+  }
+}
+
+@keyframes keepi-wake {
+  0%,
+  35% {
+    scale: 1.15 0.14;
+  }
+
+  55% {
+    scale: 1;
+  }
+
+  70% {
+    scale: 1.15 0.14;
+  }
+}
+
+
+/* =========================
+   Reduced Motion
+   ========================= */
+
+/* Each mood keeps its face and marks, and nothing moves. */
+@media (prefers-reduced-motion: reduce) {
+  .keepi * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
