@@ -144,13 +144,15 @@ input::placeholder {
 
 #status,
 #file-status,
-#publish-status {
+#publish-status,
+#edit-status {
   font-weight: 700;
 }
 
 #status.error,
 #file-status.error,
-#publish-status.error {
+#publish-status.error,
+#edit-status.error {
   color: var(--danger);
 }
 
@@ -302,36 +304,6 @@ h1 span {
   white-space: pre-line;
 }
 
-.previews {
-  display: flex;
-  gap: 1rem;
-  margin-bottom: 1.25rem;
-}
-
-.previews > * {
-  flex: 1;
-  min-width: 0;
-  border: var(--line);
-  border-radius: var(--radius);
-  box-shadow: 4px 4px 0 var(--shade);
-  object-fit: contain;
-}
-
-#info {
-  color: var(--muted);
-  font-weight: 700;
-}
-
-/* The two backgrounds of a chat, so these stay the same in both themes. */
-.light {
-  background: #fff;
-}
-
-.dark {
-  background: #17212b;
-}
-
-
 /* =========================
    Studio
    ========================= */
@@ -342,12 +314,11 @@ h1 span {
 
 .columns {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
-  align-items: start;
 }
 
-.columns > section {
+.columns > * {
   padding: 1rem;
   border: var(--line);
   border-radius: 1.25rem;
@@ -355,13 +326,33 @@ h1 span {
   box-shadow: 5px 5px 0 var(--shade);
 }
 
-.builder {
-  position: sticky;
-  top: 1rem;
-  max-height: calc(100vh - 2rem);
-  overflow-y: auto;
-  /* A focused sticker is never left under the pinned button. */
-  scroll-padding-bottom: 6rem;
+/* The files and the editor share a box, side by side. */
+.workspace {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.editing h2 {
+  margin-top: 0;
+}
+
+#edit-empty {
+  display: grid;
+  place-items: center;
+  min-height: 16rem;
+  margin: 0;
+  padding: 1rem;
+  border: 2px dashed var(--ink);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-weight: 700;
+  text-align: center;
+}
+
+#editor:not([hidden]) + #edit-empty {
+  display: none;
 }
 
 #import {
@@ -404,14 +395,14 @@ h1 span {
   display: none;
 }
 
-/* Publish stays at the bottom of the box while the stickers scroll behind it. */
+/* Publish stays at the bottom of the screen while the pack's stickers scroll behind it. */
 .publish-bar {
   position: sticky;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 1rem;
-  bottom: -1rem;
+  bottom: 0;
   margin: 0 -1rem -1rem;
   padding: 0.75rem 1rem 1rem;
   border-top: var(--line);
@@ -475,12 +466,12 @@ h1 span {
 }
 
 #saved-list div,
-#ask div {
+dialog div {
   display: flex;
   gap: 0.5rem;
 }
 
-#ask {
+dialog {
   max-width: min(22rem, 100vw - 2rem);
   padding: 1.25rem;
   border: var(--line);
@@ -492,7 +483,7 @@ h1 span {
   overflow-wrap: anywhere;
 }
 
-#ask p {
+dialog p {
   margin-top: 0;
 }
 
@@ -504,16 +495,81 @@ h1 span {
   font-weight: 400;
 }
 
-#ask input {
+dialog input {
   accent-color: var(--accent);
 }
 
-#ask div {
+dialog div {
   justify-content: flex-end;
 }
 
-#ask::backdrop {
+dialog::backdrop {
   background: rgb(10 9 23 / 0.55);
+}
+
+#trim {
+  width: 22rem;
+}
+
+#trim canvas,
+#editor canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 16rem;
+  margin: 0 auto;
+}
+
+#trim canvas {
+  border: var(--line);
+  border-radius: var(--radius);
+}
+
+#trim fieldset,
+#editor fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  margin: 1rem 0;
+  padding: 0;
+  border: 0;
+}
+
+#trim input[type='range'] {
+  width: 100%;
+}
+
+/* The picture can be dragged around. The colour is for the line around the shape. */
+#editor canvas {
+  color: var(--accent);
+  cursor: move;
+  touch-action: none;
+}
+
+.slider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 700;
+}
+
+#editor input {
+  accent-color: var(--accent);
+}
+
+.slider input {
+  flex: 1;
+}
+
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.editor-actions p {
+  margin: 0;
 }
 
 #title {
@@ -555,16 +611,25 @@ h1 span {
   position: relative;
 }
 
-.stickers button.delete-file {
+/* Delete and Edit line up inside the left edge of the tile, away from the selection tick. */
+.stickers button.delete-file,
+.stickers button.edit-file {
   position: absolute;
-  top: -0.5rem;
-  left: -0.5rem;
+  left: 0.25rem;
   z-index: 1;
   width: 1.75rem;
   height: 1.75rem;
   padding: 0;
   border-radius: 50%;
   line-height: 1;
+}
+
+.stickers button.delete-file {
+  top: 0.25rem;
+}
+
+.stickers button.edit-file {
+  bottom: 0.25rem;
 }
 
 .stickers button[data-id]:hover {
@@ -776,19 +841,8 @@ h1 span {
    ========================= */
 
 @media (max-width: 48rem) {
-  .columns {
+  .workspace {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .builder {
-    position: static;
-    max-height: none;
-    overflow-y: visible;
-  }
-
-  /* Here the page scrolls, so the button stays at the bottom of the screen. */
-  .publish-bar {
-    bottom: 0;
   }
 }
 

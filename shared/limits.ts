@@ -45,9 +45,48 @@ export function fitSize(width: number, height: number) {
   return { width: even(width), height: even(height) };
 }
 
+/* Where a picture is drawn in the sticker. At zoom 1 it covers the box, and x and y move it by parts of the box. */
+export function place(width: number, height: number, box: { width: number; height: number }, zoom: number, x: number, y: number) {
+  const scale = Math.max(box.width / width, box.height / height) * zoom;
+  const size = { width: width * scale, height: height * scale };
+
+  /* It is never moved so far that it leaves the box. */
+  const offset = (move: number, drawn: number, side: number) => {
+    const limit = Math.max(drawn, side) / 2;
+
+    return (side - drawn) / 2 + Math.min(limit, Math.max(-limit, move * side));
+  };
+
+  return { left: offset(x, size.width, box.width), top: offset(y, size.height, box.height), ...size };
+}
+
+export const totalTime = (durations: number[]) => durations.reduce((sum, duration) => sum + duration, 0);
+
+/* Measured in whole frames, as that is how long the sticker will be. */
+export const isTooLong = (durations: number[]) => Math.round(totalTime(durations) * TELEGRAM_VIDEO.fps) > TELEGRAM_VIDEO.seconds * TELEGRAM_VIDEO.fps;
+
+/* With a start, only that part of the animation is kept. Without one, all of it plays faster to fit the limit. */
+/* Every frame stays in the list, and those cut off last no time. */
+export function shorten(durations: number[], start?: number, length = TELEGRAM_VIDEO.seconds) {
+  if (start === undefined) {
+    const speed = TELEGRAM_VIDEO.seconds / totalTime(durations);
+
+    return durations.map((duration) => duration * speed);
+  }
+
+  let from = 0;
+
+  return durations.map((duration) => {
+    const kept = Math.max(0, Math.min(from + duration, start + length) - Math.max(from, start));
+
+    from += duration;
+    return kept;
+  });
+}
+
 /* Places source frames on a 30 per second grid. Durations are in seconds. */
 export function planFrames(durations: number[]) {
-  const total = durations.reduce((sum, duration) => sum + duration, 0);
+  const total = totalTime(durations);
   const slots = Math.max(1, Math.round(total * TELEGRAM_VIDEO.fps));
   const frames: { index: number; start: number; duration: number }[] = [];
   let index = 0;

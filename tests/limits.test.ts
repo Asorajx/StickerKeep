@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { fitSize, planFrames } from '../shared/limits';
+import { fitSize, isTooLong, place, planFrames, shorten } from '../shared/limits';
 
 test('makes the longer side 512 and keeps the shape', () => {
   expect(fitSize(498, 498)).toEqual({ width: 512, height: 512 });
@@ -21,4 +21,25 @@ test('keeps uneven timing without repeating frames', () => {
   expect(plan.map((frame) => frame.index)).toEqual([0, 1]);
   expect(plan[1].start).toBeCloseTo(0.1);
   expect(plan[1].duration).toBeCloseTo(0.5);
+});
+
+test('keeps one part of a long animation, or speeds all of it up', () => {
+  const durations = Array(6).fill(1);
+  const trimmed = planFrames(shorten(durations, 2.5));
+  const faster = planFrames(shorten(durations));
+
+  expect(trimmed.map((frame) => frame.index)).toEqual([2, 3, 4, 5]);
+  expect(trimmed[0].duration).toBeCloseTo(0.5);
+  expect(faster.map((frame) => frame.index)).toEqual([0, 1, 2, 3, 4, 5]);
+  expect(faster.reduce((sum, frame) => sum + frame.duration, 0)).toBeCloseTo(3);
+  expect(planFrames(shorten(durations, 1, 0.5)).map((frame) => frame.index)).toEqual([1]);
+  expect(isTooLong([3.01])).toBe(false);
+  expect(isTooLong([3.02])).toBe(true);
+});
+
+test('covers the box, then zooms and moves without leaving it', () => {
+  const box = { width: 100, height: 100 };
+
+  expect(place(200, 100, box, 1, 0, 0)).toEqual({ left: -50, top: 0, width: 200, height: 100 });
+  expect(place(100, 100, box, 0.5, 9, -9)).toEqual({ left: 75, top: -25, width: 50, height: 50 });
 });

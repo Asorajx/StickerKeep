@@ -33,10 +33,11 @@ StickerKeep converts the file on the user's computer and checks it against Teleg
 | Drag and Drop | Several files are chosen or dragged onto the page and converted one after another. A file that fails is named, and the rest carry on. |
 | Selecting Stickers | Ctrl + click, dragging a box with the mouse or Select all picks several stickers, and one button adds them to the pack. |
 | Saved Files | Each converted file is kept in this browser and listed again when the page is opened, until it is deleted. |
-| Saved Packs | Save keeps a pack in this browser, with its name, order, emojis and your converted files. Saved packs swaps the right side for the list, to open, delete or start a new pack. The last open pack returns with the page. |
+| Saved Packs | Save keeps a pack in this browser, with its name, order, emojis and your converted files. Saved packs swaps the pack box for the list, to open, delete or start a new pack. The last open pack returns with the page. |
+| Long Animations | An animation over 3 seconds is either trimmed to a chosen 3 seconds or sped up to fit, with a preview. |
+| Editor | A saved file is moved, zoomed, cut to a square, rounded, circle, heart or star shape, or trimmed, and saved over the old one or downloaded. Saved packs keep their own copy. |
 | Still Stickers | A PNG, JPEG or WebP picture is resized and saved as a WebP of up to 512 KB. |
 | Transparency | See-through and soft edges are kept. |
-| Comparison | The original is shown beside the sticker on light and dark backgrounds. |
 | Pack Import | Stickers from Telegram packs are previewed after pasting a link. |
 | Pack Builder | Stickers from several packs and converted files are picked, reordered and given emojis. |
 | Emoji Picker | Clicking a sticker's emoji box shows common emojis to pick from. Typing still works. |
@@ -54,8 +55,7 @@ The current implementation does not provide:
 - A hosted server, as the local server runs only on the user's own computer
 - Telegram login
 - Video files or GIFs as input
-- Trimming or speeding up long animations
-- Editing, such as cropping and shapes
+- Undoing a saved edit
 - Browsers other than Chrome and Edge
 
 ## 3. Requirements
@@ -67,8 +67,8 @@ The current implementation does not provide:
 | FR-01 | Accept WebP, PNG and JPEG files, chosen or dropped, judged by their contents and not their names. |
 | FR-02 | Produce a WebM video sticker from an animation, or a WebP still sticker from a picture, within Telegram's limits. |
 | FR-03 | Lower the quality until the sticker fits the file size limit, and say so when it cannot. |
-| FR-04 | Refuse animations longer than 3 seconds with a short reason. |
-| FR-05 | Show the original and the sticker, offer the sticker as a download and list it for picking. |
+| FR-04 | For animations longer than 3 seconds, offer to trim or speed them up, or skip the file. |
+| FR-05 | List each converted sticker for picking, and offer it as a download in the editor. |
 | FR-06 | Import a Telegram pack from its link and preview its stickers. |
 | FR-07 | Pick up to 120 stickers from imported packs and converted files, never the same one twice. |
 | FR-08 | Reorder and remove picked stickers, set their emojis and name the pack. |
@@ -77,6 +77,7 @@ The current implementation does not provide:
 | FR-11 | Save packs in the browser, then list, open and delete them, asking before anything unsaved or saved is lost. The question before deleting can be turned off. |
 | FR-12 | Keep each converted file until it is deleted, asking first. Packs that use it keep their own copy. |
 | FR-13 | Select several stickers and add them at once, skipping those already in the pack. |
+| FR-14 | Move, zoom, trim or cut a saved file to a preset shape, with a preview, and save it over the old one. |
 
 ### 3.2 Non-Functional Requirements
 
@@ -138,7 +139,7 @@ StickerKeep is built in small stages. Uncertain parts are proven with a small te
 
 ## 6. Testing & Findings
 
-StickerKeep has 37 unit tests, all passing. They cover resizing, frame timing, file type checks, pack link reading, the local server, the pack builder rules, the publishing steps and the mascot's mood rules. The server and publishing tests use a stand-in for Telegram.
+StickerKeep has 39 unit tests, all passing. They cover resizing, frame timing, trimming, moving and zooming, file type checks, pack link reading, the local server, the pack builder rules, the publishing steps and the mascot's mood rules. The server and publishing tests use a stand-in for Telegram.
 
 The converter was also checked by hand. An animated sticker of 36 frames and 2.25 seconds went from 311 KB at 240 x 240 to 150 KB at 512 x 512 in about a second, and the browser-made sticker played in Telegram.
 
@@ -194,7 +195,7 @@ Publishing from the page was checked with a stand-in for Telegram, including a f
 - **Pack Builder**
   - Manage published packs.
 - **Editing**
-  - Shapes, cropping, repositioning, margin removal and trimming.
+  - Margin removal.
 - **Accounts**
   - Telegram login.
 - **Release**

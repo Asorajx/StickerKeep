@@ -34,7 +34,7 @@ export async function encodeSticker(animation: Animation) {
   const plan = planFrames(animation.durations);
   const seconds = plan.reduce((sum, frame) => sum + frame.duration, 0);
 
-  /* shortcut: longer files are rejected, add the trim or speed up choice before release. */
+  /* The page trims or speeds up a long animation first. */
   if (seconds > TELEGRAM_VIDEO.seconds + 0.001) {
     throw new Error(`This animation is ${seconds.toFixed(1)} seconds long. The limit is 3 seconds.`);
   }

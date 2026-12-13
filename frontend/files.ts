@@ -1,15 +1,35 @@
-import { button, render, sourceTile, stickerSection } from './builder';
+import { button, picked, render, sourceTile, stickerSection } from './builder';
 import { ask } from './dialog';
 import { readFiles, type SavedFile } from './draft';
+import { closeEditor, openEditor } from './editor';
 import { store } from './storage';
 
 const packs = document.querySelector<HTMLDivElement>('#packs')!;
 const status = document.querySelector<HTMLParagraphElement>('#file-status')!;
-const result = document.querySelector<HTMLElement>('#result')!;
-const fileInput = document.querySelector<HTMLInputElement>('#file')!;
+
+/* The same bytes always get the same id, so a file is never listed or picked twice. */
+export async function fileId(file: Blob) {
+  const hash = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+
+  return `file-${Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
+}
+
+function fileTile(saved: SavedFile, source: string) {
+  const { id, name, file, still } = saved;
+  const kind = still ? ({ format: 'static', preview: 'image' } as const) : ({ format: 'video', preview: 'video' } as const);
+  const sticker = { id, name, file, source, pack: '', position: 0, ...kind };
+  const tile = sourceTile(() => ({ ...sticker, emoji: [] }));
+  const edit = button('✎', `Edit ${name}`, () => openEditor(saved, (blob) => replaceFile(saved, blob, tile)));
+  const remove = button('×', `Delete ${name}`, () => removeFile(id, name, tile));
+
+  edit.className = 'edit-file';
+  remove.className = 'danger delete-file';
+  tile.append(edit, remove);
+  return tile;
+}
 
 /* Lists a converted file like a pack's sticker. A pack link cannot contain a space, so the section's name never clashes. */
-export function showFile({ id, name, file, still }: SavedFile, source = URL.createObjectURL(file)) {
+export function showFile(saved: SavedFile, source = URL.createObjectURL(saved.file)) {
   let section = packs.querySelector<HTMLElement>('[data-name="saved files"]');
 
   if (!section) {
@@ -17,17 +37,10 @@ export function showFile({ id, name, file, still }: SavedFile, source = URL.crea
     packs.prepend(section);
   }
 
-  const added = !section.querySelector(`[data-id="${id}"]`);
+  const added = !section.querySelector(`[data-id="${saved.id}"]`);
 
   if (added) {
-    const kind = still ? ({ format: 'static', preview: 'image' } as const) : ({ format: 'video', preview: 'video' } as const);
-    const sticker = { id, name, file, source, pack: '', position: 0, ...kind };
-    const tile = sourceTile(() => ({ ...sticker, emoji: [] }));
-    const remove = button('×', `Delete ${name}`, () => removeFile(id, name, tile));
-
-    remove.className = 'danger delete-file';
-    tile.append(remove);
-    section.querySelector('ul')!.prepend(tile);
+    section.querySelector('ul')!.prepend(fileTile(saved, source));
   }
 
   render();
@@ -35,6 +48,34 @@ export function showFile({ id, name, file, still }: SavedFile, source = URL.crea
 }
 
 export const keepFile = (file: SavedFile) => store('files', 'readwrite', (files) => files.put(file, file.id));
+
+/* The edited sticker takes the old one's place. It has its own id, so your pack counts as changed. */
+async function replaceFile(old: SavedFile, file: Blob, tile: HTMLLIElement) {
+  const saved = { ...old, id: await fileId(file), file };
+
+  if (saved.id === old.id) {
+    return;
+  }
+
+  /* Both happen together, so the old sticker stays if the new one cannot be kept. */
+  await store('files', 'readwrite', (files) => {
+    files.delete(old.id);
+    return files.put(saved, saved.id);
+  }).catch(() => {
+    throw new Error('The sticker could not be saved.');
+  });
+
+  const source = URL.createObjectURL(file);
+  const index = picked.findIndex((sticker) => sticker.id === old.id);
+
+  tile.replaceWith(fileTile(saved, source));
+
+  if (index >= 0) {
+    picked[index] = { ...picked[index], id: saved.id, file, source };
+  }
+
+  render();
+}
 
 /* Packs keep their own copy of a file, so deleting it here leaves them as they are. */
 async function removeFile(id: string, name: string, tile: HTMLLIElement) {
@@ -53,12 +94,7 @@ async function removeFile(id: string, name: string, tile: HTMLLIElement) {
   const section = tile.closest('section')!;
 
   tile.remove();
-
-  /* The chosen file count goes with the preview. */
-  if (result.dataset.id === id) {
-    result.hidden = true;
-    fileInput.value = '';
-  }
+  closeEditor(id);
 
   if (!section.querySelector('li')) {
     section.remove();

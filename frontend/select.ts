@@ -122,7 +122,7 @@ let start: { x: number; y: number; before: Set<Element> } | null = null;
 let box: HTMLDivElement | null = null;
 
 packs.addEventListener('pointerdown', (event) => {
-  if (event.pointerType === 'mouse' && event.button === 0 && !(event.target as Element).closest('.delete-file, .select-all')) {
+  if (event.pointerType === 'mouse' && event.button === 0 && !(event.target as Element).closest('.delete-file, .edit-file, .select-all')) {
     /* With Ctrl held, the box adds to what is already selected. */
     start = { x: event.pageX, y: event.pageY, before: new Set(event.ctrlKey || event.metaKey ? selected() : []) };
   }

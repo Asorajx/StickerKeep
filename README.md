@@ -8,9 +8,10 @@ It is being built into a sticker studio that brings stickers from several source
 
 - Converts an animated WebP to a WebM video sticker that meets Telegram's limits
 - Keeps transparency and frame timing
+- Trims or speeds up animations longer than 3 seconds
+- Edits your files by moving, zooming, trimming or cutting them to a shape, and downloads them
 - Resizes a PNG, JPEG or WebP picture into a still sticker
 - Takes several files at once, chosen or dragged onto the page
-- Shows the original beside the sticker on light and dark backgrounds
 - Converts on your computer, without uploading the file
 - Imports Telegram packs by link and previews their stickers, using a local server and your own bot
 - Picks stickers from several packs and your own files, reorders them and sets their emojis from a built-in picker

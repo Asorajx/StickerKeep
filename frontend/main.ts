@@ -1,25 +1,15 @@
 import { detectType, isAnimatedWebp } from '../shared/format';
+import { isTooLong } from '../shared/limits';
 import { MAX_STICKERS } from '../shared/pack';
 import { decodeWebp } from './decode';
 import { encodeSticker } from './encode';
-import { keepFile, showFile } from './files';
+import { fileId, keepFile, showFile } from './files';
 import { keepi } from './mascot/app';
 import { encodeStill } from './still';
+import { chooseLength } from './trim';
 
 const fileInput = document.querySelector<HTMLInputElement>('#file')!;
 const status = document.querySelector<HTMLParagraphElement>('#file-status')!;
-const result = document.querySelector<HTMLElement>('#result')!;
-const videos = result.querySelectorAll('video');
-const original = document.querySelector<HTMLImageElement>('#original')!;
-const download = document.querySelector<HTMLAnchorElement>('#download')!;
-const info = document.querySelector<HTMLParagraphElement>('#info')!;
-
-/* The same file always gets the same id, so it is never listed or picked twice. */
-async function fileId(file: File) {
-  const hash = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
-
-  return `file-${Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
-}
 
 /* An animated WebP becomes a video sticker, and a still picture a still one. */
 async function prepare(file: File) {
@@ -35,50 +25,53 @@ async function prepare(file: File) {
   }
 
   if (type !== 'image/webp' || !isAnimatedWebp(head)) {
-    const { blob, width, height } = await encodeStill(file);
+    const { blob } = await encodeStill(file);
 
-    return { blob, still: true, details: `${width} × ${height}` };
+    return { blob, still: true, key: '' };
   }
 
   const animation = await decodeWebp(file);
-  const { blob, seconds } = await encodeSticker(animation);
+  let { durations } = animation;
+  let key = '';
 
-  return { blob, still: false, details: `${animation.width} × ${animation.height} · ${seconds.toFixed(1)} s` };
+  if (isTooLong(durations)) {
+    const choice = await chooseLength(file.name, animation);
+
+    if (!choice) {
+      return null;
+    }
+
+    ({ durations, key } = choice);
+  }
+
+  const { blob } = await encodeSticker({ ...animation, durations });
+
+  return { blob, still: false, key };
 }
 
+/* Says whether the sticker is new, or nothing when the file was skipped. */
 async function convert(file: File) {
-  const { blob, still, details } = await prepare(file);
+  const prepared = await prepare(file);
+
+  if (!prepared) {
+    return;
+  }
+
+  const { blob, still, key } = prepared;
+
+  const saved = { id: `${await fileId(file)}${key}`, name: file.name, file: blob, still, savedAt: Date.now() };
 
   /* Each sticker's address is kept, as its tile and your pack still play it. */
   /* shortcut: none is released until the page closes; release unpicked ones if memory grows with many files. */
-  download.href = URL.createObjectURL(blob);
-  download.download = still ? 'sticker.webp' : 'sticker.webm';
-  const saved = { id: await fileId(file), name: file.name, file: blob, still, savedAt: Date.now() };
-  const added = showFile(saved, download.href);
-
-  /* Says which file is previewed, so deleting it clears the preview. */
-  result.dataset.id = saved.id;
+  const added = showFile(saved, URL.createObjectURL(blob));
 
   /* It is still listed if saving fails, so it can be used until the page is closed. */
   if (added) {
     await keepFile(saved).catch(() => problems.push(`${file.name} could not be saved.`));
   }
 
-
-  /* A still sticker is shown in the same boxes, as their poster. */
-  videos.forEach((video) => {
-    video.removeAttribute(still ? 'src' : 'poster');
-    video.setAttribute(still ? 'poster' : 'src', download.href);
-    video.load();
-  });
-  URL.revokeObjectURL(original.src);
-  original.src = URL.createObjectURL(file);
-
-  info.textContent = `${details} · ${Math.ceil(blob.size / 1024)} KB`;
   return added;
 }
-
-document.querySelector('#save')!.addEventListener('click', () => download.click());
 
 /* Files wait here and are converted one at a time, so more can be dropped while it works. */
 const waiting: File[] = [];
@@ -89,10 +82,10 @@ async function run() {
   const done = keepi.start();
   let count = 0;
   let added = 0;
+  let converted = 0;
 
   running = true;
   fileInput.disabled = true;
-  result.hidden = true;
   status.classList.remove('error');
 
   for (let file = waiting.shift(); file; file = waiting.shift()) {
@@ -101,8 +94,12 @@ async function run() {
     status.textContent = total > 1 ? `Converting ${count} / ${total}…` : 'Converting…';
 
     try {
-      added += Number(await convert(file));
-      result.hidden = false;
+      const isNew = await convert(file);
+
+      if (isNew !== undefined) {
+        converted++;
+        added += Number(isNew);
+      }
     } catch (error) {
       const reason = error instanceof Error ? error.message : 'Conversion failed.';
 
@@ -113,12 +110,18 @@ async function run() {
 
   running = false;
   fileInput.disabled = false;
+
+  /* The box is emptied, so the same file can be chosen again. */
+  fileInput.value = '';
   status.textContent = problems.join('\n');
   status.classList.toggle('error', problems.length > 0);
   done();
 
   /* Keepi shakes its head when every file is already listed. */
-  keepi.react(problems.length ? 'confused' : added ? 'celebrating' : 'annoyed');
+  if (problems.length || converted) {
+    keepi.react(problems.length ? 'confused' : added ? 'celebrating' : 'annoyed');
+  }
+
   problems.length = 0;
 }
 
