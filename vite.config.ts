@@ -41,7 +41,7 @@ export default defineConfig({
     /* Small files stay as files, as the pages' security policy does not allow them inside the page. */
     assetsInlineLimit: 0,
     rolldownOptions: {
-      input: ['index.html', 'drop.html'],
+      input: ['index.html'],
     },
   },
 });

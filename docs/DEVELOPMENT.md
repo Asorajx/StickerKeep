@@ -44,7 +44,6 @@ Update `assets/licenses/THIRD_PARTY_LICENSES.txt` when software that ships with 
 
 - `index.html` is the app. It converts files, imports Telegram packs and publishes a pack. Importing and publishing need the local server.
 - `keepi.html` previews the mascot's moods and colours. It is served by `npm run dev` and is not part of the build.
-- `drop.html` is a temporary page that shows what the browser receives from a drag and drop. It is to be removed before release.
 
 ## Local server
 

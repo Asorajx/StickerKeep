@@ -143,11 +143,6 @@ input::placeholder {
   color: var(--danger);
 }
 
-pre {
-  overflow-x: auto;
-  color: var(--muted);
-}
-
 
 /* =========================
    Header
@@ -283,6 +278,17 @@ h1 span {
 
 ::file-selector-button {
   margin-right: 1rem;
+}
+
+/* The box lights up while a file is held over the page. */
+.dropping #file {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+
+/* Each file that failed has its own line. */
+#file-status {
+  white-space: pre-line;
 }
 
 .previews {
@@ -610,26 +616,6 @@ h1 span {
 .emoji-picker button[aria-pressed='true'] {
   border-color: var(--ink);
   background: var(--soft);
-}
-
-
-/* =========================
-   Drop Test
-   ========================= */
-
-.zone {
-  padding: 4rem 1rem;
-  border: 2px dashed var(--ink);
-  border-radius: var(--radius);
-  text-align: center;
-}
-
-#files img {
-  max-width: 100%;
-}
-
-#files a {
-  display: block;
 }
 
 

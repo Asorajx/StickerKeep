@@ -30,6 +30,7 @@ StickerKeep converts the file on the user's computer and checks it against Teleg
 |---|---|
 | Browser Conversion | An animated WebP becomes a VP9 WebM video sticker on the user's computer. |
 | Telegram Limits | One side is 512 pixels, up to 30 frames per second, 3 seconds and 256 KB, with no sound. |
+| Drag and Drop | Several files are chosen or dragged onto the page and converted one after another. A file that fails is named, and the rest carry on. |
 | Still Stickers | A PNG, JPEG or WebP picture is resized and saved as a WebP of up to 512 KB. |
 | Transparency | See-through and soft edges are kept. |
 | Comparison | The original is shown beside the sticker on light and dark backgrounds. |
@@ -49,7 +50,6 @@ The current implementation does not provide:
 - A moving preview of TGS stickers, which are shown as a still picture
 - A hosted server, as the local server runs only on the user's own computer
 - Telegram login
-- Drag and drop of files onto the page
 - Video files or GIFs as input
 - Trimming or speeding up long animations
 - Editing, such as cropping and shapes
@@ -61,7 +61,7 @@ The current implementation does not provide:
 
 | ID | Requirement |
 |---|---|
-| FR-01 | Accept a WebP, PNG or JPEG file, judged by its contents and not its name. |
+| FR-01 | Accept WebP, PNG and JPEG files, chosen or dropped, judged by their contents and not their names. |
 | FR-02 | Produce a WebM video sticker from an animation, or a WebP still sticker from a picture, within Telegram's limits. |
 | FR-03 | Lower the quality until the sticker fits the file size limit, and say so when it cannot. |
 | FR-04 | Refuse animations longer than 3 seconds with a short reason. |
@@ -161,6 +161,7 @@ Publishing from the page was checked with a stand-in for Telegram, including a f
 - A copy of a sticker made by another pack has its own id, so it is not recognised as a duplicate.
 - The emoji picker holds common emojis only and cannot be searched.
 - Publishing your own still picture has not been run against real Telegram.
+- Dragging from another website depends on it handing over the file. A drop that holds only a link is refused.
 - After a stopped publish, closing the page or changing the pack starts a new pack, and the unfinished one stays on Telegram.
 - A very late reply from Telegram could add a sticker twice.
 
@@ -183,7 +184,6 @@ Publishing from the page was checked with a stand-in for Telegram, including a f
 
 - **Pack Builder**
   - Manage published packs.
-  - Add local files by drag and drop, several at once.
 - **Editing**
   - Shapes, cropping, repositioning, margin removal and trimming.
 - **Accounts**
