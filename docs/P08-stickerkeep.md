@@ -1,0 +1,172 @@
+# Project 08 - StickerKeep
+
+Duration: 12 December 2026 - in progress
+
+## 1. Overview
+
+StickerKeep is a web app for making and collecting Telegram stickers.
+
+It currently converts an animated WebP sticker into a Telegram video sticker in the browser. It can also import Telegram packs by link and assemble a new pack from their stickers. The pack builder is being extended to bring stickers from Telegram packs and local files together and publish them as a new pack.
+
+### 1.1 Problem
+
+A sticker saved as an animated WebP does not meet Telegram's rules for a video sticker, which need a WebM file within set limits. Adding stickers to packs through Telegram's sticker bot is also done one step at a time.
+
+### 1.2 Solution
+
+StickerKeep converts the file on the user's computer and checks it against Telegram's limits. The planned pack builder copies stickers that already exist on Telegram without converting them again, and publishes the pack through a bot.
+
+### 1.3 Goals
+
+- Convert animated stickers without losing transparency or timing
+- Reuse existing Telegram stickers without processing them again
+- Build and publish a pack in one place
+- Keep media processing in the browser
+- Keep the interface small and familiar
+
+### 1.4 Key Features
+
+| Feature | Description |
+|---|---|
+| Browser Conversion | An animated WebP becomes a VP9 WebM video sticker on the user's computer. |
+| Telegram Limits | One side is 512 pixels, up to 30 frames per second, 3 seconds and 256 KB, with no sound. |
+| Transparency | See-through and soft edges are kept. |
+| Comparison | The original is shown beside the sticker on light and dark backgrounds. |
+| Pack Import | Stickers from Telegram packs are previewed after pasting a link. |
+| Pack Builder | Stickers from several packs are picked, reordered and given emojis. |
+
+## 2. Scope
+
+The current implementation does not provide:
+
+- Publishing from a page
+- Saving the pack being built, which is lost when the page is closed
+- A moving preview of TGS stickers, which are shown as a still picture
+- A hosted server, as the local server runs only on the user's own computer
+- Telegram login
+- Drag and drop in the converter
+- Still pictures or video files as input
+- Trimming or speeding up long animations
+- Editing, such as cropping and shapes
+- Browsers other than Chrome and Edge
+
+## 3. Requirements
+
+### 3.1 Functional Requirements
+
+| ID | Requirement |
+|---|---|
+| FR-01 | Accept an animated WebP file, judged by its contents and not its name. |
+| FR-02 | Produce a WebM video sticker within Telegram's size, length and frame rate limits. |
+| FR-03 | Lower the quality until the sticker fits the file size limit, and say so when it cannot. |
+| FR-04 | Refuse animations longer than 3 seconds with a short reason. |
+| FR-05 | Show the original and the sticker, and offer the sticker as a download. |
+| FR-06 | Import a Telegram pack from its link and preview its stickers. |
+| FR-07 | Pick up to 120 stickers from imported packs, never the same one twice. |
+| FR-08 | Reorder and remove picked stickers, set their emojis and name the pack. |
+
+### 3.2 Non-Functional Requirements
+
+| ID | Category | Requirement |
+|---|---|---|
+| NFR-01 | Privacy | Files are converted in the browser, with no uploads or tracking. |
+| NFR-02 | Security | The pages load only their own files, enforced by a Content Security Policy. |
+| NFR-03 | Security | Files over 10 MB, 2048 pixels or 300 frames are refused. |
+| NFR-04 | Security | The bot token is never part of the browser code or the project folder. |
+| NFR-05 | Compatibility | Runs on recent desktop Chrome and Edge. |
+| NFR-06 | Security | The local server listens only on the user's computer and refuses requests from other websites. |
+| NFR-07 | Security | Previews are limited in size, and their type is read from the file itself. |
+
+## 4. Setup & Design
+
+### 4.1 Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| TypeScript | Logic and type safety |
+| Vite | Development server and production build |
+| WebCodecs | Reading image frames and encoding video |
+| Mediabunny | Writing WebM with transparency |
+| Node.js | The local server |
+| Telegram Bot API | Reading and publishing sticker packs |
+| Vitest | Unit tests |
+
+### 4.2 System Architecture
+
+- The frontend reads the file, resizes each frame and encodes the sticker in the browser.
+- A local server in the backend folder holds the bot token. It reads packs from Telegram and passes previews to the page, which never sees the token or Telegram's file addresses.
+- The publishing steps are in the same folder. For now only the test script uses them.
+- Code that both sides use, such as the sticker limits, lives in a shared folder.
+
+### 4.3 Design Decisions
+
+- Conversion runs in the browser, so no media server is needed for it.
+- The browser's own video encoder cannot keep transparency, so Mediabunny encodes it separately.
+- Frames are placed on a 30 per second grid, so faster animations keep their length.
+- Sticker sides are rounded to even numbers, because an odd side stopped transparent encoding from finishing.
+- The page reaches the server through the development server, so it still loads only from its own address.
+- No interface framework is used, as the current pages are small.
+- The pack builder will use a bot, because only a bot can publish packs from a web app without holding a user's account session.
+
+### 4.4 Installation & Usage
+
+Run `npm install`, then `npm run dev` to start the app. See [DEVELOPMENT.md](DEVELOPMENT.md) for all commands.
+
+## 5. Methodology
+
+StickerKeep is built in small stages. Uncertain parts are proven with a small test before the app is built around them: first the browser conversion, then Telegram's pack behaviour.
+
+## 6. Testing & Findings
+
+StickerKeep has 18 unit tests, all passing. They cover resizing, frame timing, file type checks, pack link reading, the local server, the pack builder rules and the publishing steps. The server and publishing tests use a stand-in for Telegram.
+
+The converter was also checked by hand. An animated sticker of 36 frames and 2.25 seconds went from 311 KB at 240 x 240 to 150 KB at 512 x 512 in about a second, and the browser-made sticker played in Telegram.
+
+A test script was run against Telegram with a test bot:
+
+| Behaviour | Result |
+|---|---|
+| Copying stickers from other packs without uploading them | Works |
+| Still, TGS and video stickers in one pack | Works |
+| Carrying on after publishing stops part way | Works |
+| Adding, moving, replacing and removing stickers | Works |
+| Adding a sticker that is already in the pack | A second copy is added |
+| File IDs of a copied sticker | Both change |
+| Emoji read from an existing sticker | Only the first |
+
+## 7. Limitations & Risks
+
+- Telegram's rules and bot behaviour can change without this project changing.
+- A detailed animation can lose noticeable colour to fit 256 KB.
+- A small original looks soft when enlarged to 512 pixels.
+- Copying other people's stickers into a new pack may infringe their rights. Public use needs a privacy policy and a way to delete data.
+- Telegram login has not been tested.
+- A copy of a sticker made by another pack has its own id, so it is not recognised as a duplicate.
+- A connection lost in the middle of publishing has not been tested.
+
+## 8. Challenges
+
+| Challenge | How it was handled |
+|---|---|
+| The browser's video encoder refused to keep transparency. | Mediabunny encodes the transparency with a second encoder. |
+| Some wide and tall animations never finished converting. | Both sides are now rounded to even numbers. |
+| Telegram rejected a request that had an empty body. | A body is only sent when there is something in it. |
+| Telegram accepted the same sticker twice. | The pack builder will block duplicates itself. |
+
+## 9. Lessons Learned
+
+- Prove the uncertain parts first. A small test showed what the browser and Telegram really do before the app depended on it.
+- Test with real services. A stand-in passed while a real request failed, and Telegram allowed a duplicate that was expected to be refused.
+- Try awkward sizes. The first test files were square and did not show the freeze.
+
+## 10. Future Improvements
+
+- **Pack Builder**
+  - Publish the pack.
+  - Add local files by drag and drop or file picker.
+- **Editing**
+  - Shapes, cropping, repositioning, margin removal and trimming.
+- **Accounts**
+  - Telegram login, saved drafts and managing published packs.
+- **Release**
+  - Security review and public hosting.

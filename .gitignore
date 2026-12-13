@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+poc/state.json
+poc/results.json
+*.env
+
+# Personal files that are never committed
+/local/

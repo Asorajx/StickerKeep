@@ -1,0 +1,112 @@
+import { createServer, type ServerResponse } from 'node:http';
+import { detectType } from '../shared/format.ts';
+import { parsePackName, type PackInfo } from '../shared/pack.ts';
+import { detectFormat } from './lib.ts';
+import { getSet, type Api } from './publish.ts';
+import type { createDownload, Sticker, StickerSet } from './telegram.ts';
+
+const PREVIEW_BYTES = 1_000_000;
+const CACHE_MS = 60_000;
+
+const format = (sticker: Sticker) => (sticker.is_video ? 'video' : sticker.is_animated ? 'animated' : 'static');
+
+/* An animated (TGS) sticker cannot be drawn by the page, so its still thumbnail is shown. */
+const previewId = (sticker: Sticker) => (sticker.is_animated ? sticker.thumbnail?.file_id : sticker.file_id);
+
+export function createPackServer(api: Api, download: ReturnType<typeof createDownload>) {
+  const cache = new Map<string, { at: number; set: Promise<StickerSet | null> }>();
+
+  /* Every preview needs its pack, so one reply is shared for a short time. */
+  function readSet(name: string) {
+    let entry = cache.get(name);
+
+    if (!entry || Date.now() - entry.at > CACHE_MS) {
+      entry = { at: Date.now(), set: getSet(api, name) };
+      entry.set.catch(() => cache.delete(name));
+      cache.set(name, entry);
+    }
+
+    return entry.set;
+  }
+
+  function reply(response: ServerResponse, status: number, type: string, body: string | Uint8Array, cache = 'no-store') {
+    response.writeHead(status, {
+      'Cache-Control': cache,
+      'Content-Type': type,
+      'X-Content-Type-Options': 'nosniff',
+      'Cross-Origin-Resource-Policy': 'same-origin',
+    });
+    response.end(body);
+  }
+
+  const json = (response: ServerResponse, status: number, data: unknown) => reply(response, status, 'application/json', JSON.stringify(data));
+  const fail = (response: ServerResponse, status: number, error: string) => json(response, status, { error });
+
+  return createServer(async (request, response) => {
+    /* Only this app's own pages may use the server, not other websites open in the browser. */
+    const site = request.headers['sec-fetch-site'];
+
+    if (request.headers.host !== `127.0.0.1:${request.socket.localPort}` || (site && site !== 'same-origin' && site !== 'none')) {
+      return fail(response, 403, 'Not allowed.');
+    }
+
+    if (request.method !== 'GET') {
+      return fail(response, 405, 'Not allowed.');
+    }
+
+    const [, name = '', position] = /^\/api\/packs\/([^/?]+)(?:\/(\d{1,3}))?$/.exec(request.url ?? '') ?? [];
+
+    if (parsePackName(name) !== name) {
+      return fail(response, 404, 'Not found.');
+    }
+
+    try {
+      const set = await readSet(name);
+
+      if (!set) {
+        return fail(response, 404, 'Pack not found.');
+      }
+
+      if (position === undefined) {
+        const info: PackInfo = {
+          name: set.name,
+          title: set.title,
+          stickers: set.stickers.map((sticker) => ({
+            id: sticker.file_unique_id,
+            format: format(sticker),
+            emoji: sticker.emoji ?? '',
+            preview: !previewId(sticker) ? null : sticker.is_video ? 'video' : 'image',
+          })),
+        };
+
+        return json(response, 200, info);
+      }
+
+      const sticker = set.stickers[Number(position)];
+      const fileId = sticker && previewId(sticker);
+
+      if (!fileId) {
+        return fail(response, 404, 'Not found.');
+      }
+
+      const file = await api<{ file_path: string; file_size?: number }>('getFile', { file_id: fileId });
+
+      if ((file.file_size ?? 0) > PREVIEW_BYTES) {
+        return fail(response, 502, 'This preview is too large.');
+      }
+
+      const bytes = await download(file.file_path, PREVIEW_BYTES);
+      const type = detectType(bytes) ?? (detectFormat(bytes) === 'video' ? 'video/webm' : null);
+
+      if (!type || type === 'image/gif') {
+        return fail(response, 502, 'This preview is not a supported type.');
+      }
+
+      /* A short browser cache stops one preview being fetched from Telegram twice. */
+      reply(response, 200, type, bytes, 'private, max-age=300');
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : 'Request failed.');
+      fail(response, 502, 'Telegram could not be reached. Try again.');
+    }
+  });
+}
