@@ -16,6 +16,8 @@ export function parseEmojis(text: string) {
 export interface PackInfo {
   name: string;
   title: string;
+  /* Set when your bot made the pack, so it can be changed. */
+  own?: boolean;
   stickers: { id: string; format: 'static' | 'animated' | 'video'; emoji: string; preview: 'image' | 'video' | null }[];
 }
 

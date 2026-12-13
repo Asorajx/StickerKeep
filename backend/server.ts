@@ -13,8 +13,9 @@ const CACHE_MS = 60_000;
 const previewId = (sticker: Sticker) => (sticker.is_animated ? sticker.thumbnail?.file_id : sticker.file_id);
 
 export function createPackServer(api: Api, download: ReturnType<typeof createDownload>, owner = 0) {
-  const publish = createPublisher(api, owner);
   const cache = new Map<string, { at: number; set: Promise<StickerSet | null> }>();
+  const publisher = createPublisher(api, owner, (name) => cache.delete(name));
+  const changes = new Map([['/api/publish', publisher.publish], ['/api/update', publisher.update], ['/api/delete', publisher.remove]]);
 
   /* Every preview needs its pack, so one reply is shared for a short time. */
   function readSet(name: string) {
@@ -50,16 +51,18 @@ export function createPackServer(api: Api, download: ReturnType<typeof createDow
       return fail(response, 403, 'Not allowed.');
     }
 
-    /* Publishing changes things, so the browser must say the request came from this app's own page. */
-    if (request.method === 'POST' && request.url === '/api/publish') {
-      return site === 'same-origin' && request.headers['content-type'] === 'application/json' ? publish(request, response) : fail(response, 403, 'Not allowed.');
+    /* These change things, so the browser must say the request came from this app's own page. */
+    const change = request.method === 'POST' && changes.get(request.url ?? '');
+
+    if (change) {
+      return site === 'same-origin' && request.headers['content-type'] === 'application/json' ? change(request, response) : fail(response, 403, 'Not allowed.');
     }
 
     if (request.method !== 'GET') {
       return fail(response, 405, 'Not allowed.');
     }
 
-    const [, name = '', position] = /^\/api\/packs\/([^/?]+)(?:\/(\d{1,3}))?$/.exec(request.url ?? '') ?? [];
+    const [, name = '', position] = /^\/api\/packs\/([^/?]+)(?:\/(\d{1,3})(?:\?[\w-]+)?)?$/.exec(request.url ?? '') ?? [];
 
     if (parsePackName(name) !== name) {
       return fail(response, 404, 'Not found.');
@@ -76,6 +79,7 @@ export function createPackServer(api: Api, download: ReturnType<typeof createDow
         const info: PackInfo = {
           name: set.name,
           title: set.title,
+          own: owner ? await publisher.own(set.name) : false,
           stickers: set.stickers.map((sticker) => ({
             id: sticker.file_unique_id,
             format: stickerFormat(sticker),

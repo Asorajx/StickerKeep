@@ -1,5 +1,5 @@
 import { TELEGRAM_STILL, TELEGRAM_VIDEO } from '../shared/limits';
-import { MAX_STICKERS, parseEmojis, type PackInfo } from '../shared/pack';
+import { MAX_STICKERS, parseEmojis, parsePackName, type PackInfo } from '../shared/pack';
 
 export { MAX_STICKERS, parseEmojis };
 
@@ -11,6 +11,8 @@ export type DraftSticker = Omit<PackInfo['stickers'][number], 'emoji'> & {
   source?: string;
   name?: string;
   file?: Blob;
+  /* Its id in the published pack, once it is there. */
+  remote?: string;
 };
 
 /* The pack as it is kept in the browser. Preview addresses die with the page, so they are left out. */
@@ -18,10 +20,12 @@ export interface SavedPack {
   version: 1;
   title: string;
   stickers: DraftSticker[];
+  /* The Telegram pack this one updates. */
+  published?: string;
 }
 
-export function toSaved(title: string, stickers: DraftSticker[]): SavedPack {
-  return { version: 1, title, stickers: stickers.map(({ source: _, ...sticker }) => ({ ...sticker, emoji: [...sticker.emoji] })) };
+export function toSaved(title: string, stickers: DraftSticker[], published = ''): SavedPack {
+  return { version: 1, title, stickers: stickers.map(({ source: _, ...sticker }) => ({ ...sticker, emoji: [...sticker.emoji] })), ...(published && { published }) };
 }
 
 /* A saved copy that is broken or from another version is ignored, so it never stops the page. */
@@ -36,7 +40,7 @@ export function readSaved(record: unknown): SavedPack | null {
     .filter((sticker) => typeof sticker?.id === 'string' && Array.isArray(sticker.emoji) && (sticker.file instanceof Blob || (sticker.pack && Number.isInteger(sticker.position))))
     .map((sticker) => ({ ...sticker, emoji: parseEmojis(sticker.emoji.join('')) }));
 
-  return { version: 1, title: pack.title, stickers };
+  return { version: 1, title: pack.title, stickers, ...(typeof pack.published === 'string' && parsePackName(pack.published) === pack.published && { published: pack.published }) };
 }
 
 /* One of your own files, already converted to a sticker. */

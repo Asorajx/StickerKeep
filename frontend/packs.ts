@@ -11,7 +11,7 @@ const button = form.querySelector('button')!;
 const status = document.querySelector<HTMLParagraphElement>('#status')!;
 const packs = document.querySelector<HTMLDivElement>('#packs')!;
 
-async function readPack(name: string): Promise<PackInfo> {
+export async function readPack(name: string): Promise<PackInfo> {
   /* The request itself fails when the app has been stopped since the page was opened. */
   const response = await fetch(`/api/packs/${name}`).catch(() => null);
   const data = await response?.json().catch(() => null);

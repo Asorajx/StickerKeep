@@ -145,14 +145,16 @@ input::placeholder {
 #status,
 #file-status,
 #publish-status,
-#edit-status {
+#edit-status,
+#saved-status {
   font-weight: 700;
 }
 
 #status.error,
 #file-status.error,
 #publish-status.error,
-#edit-status.error {
+#edit-status.error,
+#saved-status.error {
   color: var(--danger);
 }
 
@@ -355,13 +357,15 @@ h1 span {
   display: none;
 }
 
-#import {
+#import,
+#add-published {
   display: flex;
   align-items: center;
   gap: 0.75rem;
 }
 
-#link {
+#link,
+#published-link {
   flex: 1;
   min-width: 0;
   --sk-input-width: 100%;
@@ -438,14 +442,15 @@ h1 span {
   margin: 0;
 }
 
-#saved-list {
+#saved-list,
+#published-list {
   display: grid;
   gap: 0.75rem;
   padding: 0;
   list-style: none;
 }
 
-#saved-list li {
+:is(#saved-list, #published-list) li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -455,7 +460,7 @@ h1 span {
   border-radius: var(--radius);
 }
 
-#saved-list strong {
+:is(#saved-list, #published-list) strong {
   flex: 1 1 8rem;
   overflow-wrap: anywhere;
 }
@@ -465,7 +470,7 @@ h1 span {
   font-weight: 700;
 }
 
-#saved-list div,
+:is(#saved-list, #published-list) div,
 dialog div {
   display: flex;
   gap: 0.5rem;

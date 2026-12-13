@@ -6,7 +6,7 @@ Duration: 12 December 2026 - in progress
 
 StickerKeep is a web app for making and collecting Telegram stickers.
 
-It currently converts an animated WebP sticker into a Telegram video sticker, and a still picture into a still sticker, in the browser. It can also import Telegram packs by link, assemble a new pack from their stickers and converted files on one page, and publish it through a bot.
+It currently converts an animated WebP sticker into a Telegram video sticker, and a still picture into a still sticker, in the browser. It can also import Telegram packs by link, assemble a new pack from their stickers and converted files on one page, and publish it through a bot. A published pack can be changed or deleted later.
 
 ### 1.1 Problem
 
@@ -33,7 +33,7 @@ StickerKeep converts the file on the user's computer and checks it against Teleg
 | Drag and Drop | Several files are chosen or dragged onto the page and converted one after another. A file that fails is named, and the rest carry on. |
 | Selecting Stickers | Ctrl + click, dragging a box with the mouse or Select all picks several stickers, and one button adds them to the pack. |
 | Saved Files | Each converted file is kept in this browser and listed again when the page is opened, until it is deleted. |
-| Saved Packs | Save keeps a pack in this browser, with its name, order, emojis and your converted files. Saved packs swaps the pack box for the list, to open, delete or start a new pack. The last open pack returns with the page. |
+| Saved Packs | Save keeps a pack in this browser, with its name, order, emojis and your converted files. Saved packs swaps the pack box for the list, to open, delete or start a new pack. The last open pack returns with the page. Publishing or updating a saved pack saves it again. |
 | Long Animations | An animation over 3 seconds is either trimmed to a chosen 3 seconds or sped up to fit, with a preview. |
 | Editor | A saved file is moved, zoomed, cut to a square, rounded, circle, heart or star shape, or trimmed, and saved over the old one or downloaded. Saved packs keep their own copy. |
 | Still Stickers | A PNG, JPEG or WebP picture is resized and saved as a WebP of up to 512 KB. |
@@ -42,6 +42,7 @@ StickerKeep converts the file on the user's computer and checks it against Teleg
 | Pack Builder | Stickers from several packs and converted files are picked, reordered and given emojis. |
 | Emoji Picker | Clicking a sticker's emoji box shows common emojis to pick from. Typing still works. |
 | Publishing | The pack is made on Telegram, showing its progress and then its link, which is made from the pack name. |
+| Published Packs | Published packs are listed in Saved packs, and one made earlier by the same bot is added by its link. Edit reads the pack from Telegram as a new pack on screen, Update changes that same pack, and Delete removes it after asking every time. |
 | Mascot | Keepi, a sticker with two eyes, waits in the pack box and reacts to what happens. A still copy is the logo and browser tab icon. It does not move when the system asks for less motion. |
 | Themes | A cartoon style with light and dark themes. They follow the system until one is picked, which the browser remembers. Motion is reduced when the system asks for it. |
 
@@ -49,8 +50,8 @@ StickerKeep converts the file on the user's computer and checks it against Teleg
 
 The current implementation does not provide:
 
-- Changing a pack after it is published
-- Saving without pressing Save
+- Changing packs that another bot or account made
+- Saving a new pack without pressing Save
 - A moving preview of TGS stickers, which are shown as a still picture
 - A hosted server, as the local server runs only on the user's own computer
 - Telegram login
@@ -78,6 +79,9 @@ The current implementation does not provide:
 | FR-12 | Keep each converted file until it is deleted, asking first. Packs that use it keep their own copy. |
 | FR-13 | Select several stickers and add them at once, skipping those already in the pack. |
 | FR-14 | Move, zoom, trim or cut a saved file to a preset shape, with a preview, and save it over the old one. |
+| FR-15 | List published packs, and add one by its link if the same bot made it. |
+| FR-16 | Update a published pack's stickers, order, emojis and name, sending only what is new. |
+| FR-17 | Delete a published pack from Telegram, asking first. |
 
 ### 3.2 Non-Functional Requirements
 
@@ -90,7 +94,8 @@ The current implementation does not provide:
 | NFR-05 | Compatibility | Runs on recent desktop Chrome and Edge. |
 | NFR-06 | Security | The local server listens only on the user's computer and refuses requests from other websites. |
 | NFR-07 | Security | Previews are limited in size, and their type is read from the file itself. |
-| NFR-08 | Security | Publishing is accepted only from the app's own page. The server checks every sticker again, and the owner comes from its settings. |
+| NFR-08 | Security | Publishing, updating and deleting are accepted only from the app's own page. The server checks every sticker again, and the owner comes from its settings. |
+| NFR-09 | Security | Only packs made by the server's own bot can be updated or deleted. |
 
 ## 4. Setup & Design
 
@@ -111,7 +116,7 @@ The current implementation does not provide:
 
 - The frontend reads the file, resizes each frame and encodes the sticker in the browser.
 - A local server in the backend folder holds the bot token. It reads packs from Telegram and passes previews to the page, which never sees the token or Telegram's file addresses.
-- The page sends the pack's name and stickers to the local server, which publishes them and reports each step. A sticker from a pack is sent as a reference and looked up again, and your own file is sent as it is.
+- The page sends the pack's name and stickers to the local server, which publishes them and reports each step. An update reads what the pack holds, then removes, adds and reorders until it matches. A sticker from a pack is sent as a reference and looked up again, and your own file is sent as it is.
 - Code that both sides use, such as the sticker limits, lives in a shared folder.
 
 ### 4.3 Design Decisions
@@ -125,8 +130,9 @@ The current implementation does not provide:
 - Converting and pack building share one page, so your own files and Telegram stickers go into the same pack.
 - No interface framework is used, as the app is small.
 - The link is made from the pack name, with a number added when that link is taken. Telegram requires it to end with the bot's username.
-- The same pack keeps the same link until the page is closed, so pressing Publish again carries on or gives the same link.
-- One pack is published at a time.
+- A stopped publish keeps its link until the page is closed, so pressing Publish again carries on. After a pack is published, the button updates it.
+- One pack is published, updated or deleted at a time.
+- An update adds new stickers and keeps the ones already there, so the link and unchanged stickers stay.
 - The pack builder uses a bot, because only a bot can publish packs from a web app without holding a user's account session.
 
 ### 4.4 Installation & Usage
@@ -139,7 +145,7 @@ StickerKeep is built in small stages. Uncertain parts are proven with a small te
 
 ## 6. Testing & Findings
 
-StickerKeep has 39 unit tests, all passing. They cover resizing, frame timing, trimming, moving and zooming, file type checks, pack link reading, the local server, the pack builder rules, the publishing steps and the mascot's mood rules. The server and publishing tests use a stand-in for Telegram.
+StickerKeep has 44 unit tests, all passing. They cover resizing, frame timing, trimming, moving and zooming, file type checks, pack link reading, the local server, the pack builder rules, the publishing, updating and deleting steps and the mascot's mood rules. The server and publishing tests use a stand-in for Telegram.
 
 The converter was also checked by hand. An animated sticker of 36 frames and 2.25 seconds went from 311 KB at 240 x 240 to 150 KB at 512 x 512 in about a second, and the browser-made sticker played in Telegram.
 
@@ -157,6 +163,8 @@ A test script was run against Telegram with a test bot:
 
 Publishing from the page was checked with a stand-in for Telegram, including a failure part way and a second try, and a pack was then published to real Telegram.
 
+Updating and deleting from the page were checked with a stand-in for Telegram, and managing a published pack was then tried on real Telegram.
+
 ## 7. Limitations & Risks
 
 - Telegram's rules and bot behaviour can change without this project changing.
@@ -169,7 +177,11 @@ Publishing from the page was checked with a stand-in for Telegram, including a f
 - The emoji picker holds common emojis only and cannot be searched.
 - The browser can clear saved files and packs, such as when its site data is removed.
 - A saved sticker's preview is found by its place in its pack, so it can show the wrong picture if that pack changed. The right sticker is still published.
-- Publishing a saved pack again after a reload makes a new pack.
+- A published pack is only remembered as such after a reload if the pack was saved. Otherwise it is opened again from the published list.
+- The list of published packs is kept in this browser.
+- Update removes anything in the Telegram pack that is not in the list on screen.
+- Removing only the extra emojis of a sticker with several is not sent to Telegram, which reports only the first.
+- A stopped update leaves the pack part changed until Update is pressed again.
 - Publishing your own still picture has not been run against real Telegram.
 - Dragging from another website depends on it handing over the file. A drop that holds only a link is refused.
 - After a stopped publish, closing the page or changing the pack starts a new pack, and the unfinished one stays on Telegram.
@@ -192,8 +204,6 @@ Publishing from the page was checked with a stand-in for Telegram, including a f
 
 ## 10. Future Improvements
 
-- **Pack Builder**
-  - Manage published packs.
 - **Editing**
   - Margin removal.
 - **Accounts**

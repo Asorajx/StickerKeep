@@ -1,5 +1,7 @@
+import type { PackInfo } from '../shared/pack';
 import { NOT_RUNNING, picked } from './builder';
 import { keepi } from './mascot/app';
+import { gone, keep, published } from './saved';
 
 /* The parts that change the pack. The status stays outside, so it is still read out. */
 const locked = document.querySelectorAll<HTMLElement>('.columns > :not(.builder), #show-saved, #title, #picked, #save-pack');
@@ -7,7 +9,7 @@ const title = document.querySelector<HTMLElement & { value: string }>('#title')!
 const button = document.querySelector<HTMLButtonElement>('#publish')!;
 const status = document.querySelector<HTMLParagraphElement>('#publish-status')!;
 
-/* The same pack keeps the same link, so pressing Publish again never makes a second copy. */
+/* A stopped publish keeps its link, so pressing Publish again never makes a second copy. */
 let last = { pack: '', link: '' };
 
 const base64 = (file: Blob) =>
@@ -18,9 +20,26 @@ const base64 = (file: Blob) =>
     reader.readAsDataURL(file);
   });
 
-/* Sends the pack and follows the reply, one line for each step. Returns the new pack's name. */
-async function send(body: string) {
-  const response = await fetch('/api/publish', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }).catch(() => null);
+/* What is in the published pack now. A pack that has gone can only be published again. */
+async function remoteIds(name: string) {
+  const response = await fetch(`/api/packs/${name}`).catch(() => null);
+  const data = await response?.json().catch(() => null);
+
+  if (response?.status === 404) {
+    gone(name);
+    throw new Error('This pack is no longer on Telegram.');
+  }
+
+  if (!response?.ok || !data) {
+    throw new Error(data?.error ?? NOT_RUNNING);
+  }
+
+  return new Set<string>((data as PackInfo).stickers.map((sticker) => sticker.id));
+}
+
+/* Sends the pack and follows the reply, one line for each step. Returns the pack's name and sticker ids. */
+async function send(path: string, body: string, doing: string, stopped: string) {
+  const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }).catch(() => null);
 
   if (!response?.ok) {
     throw new Error((await response?.json().catch(() => null))?.error ?? NOT_RUNNING);
@@ -34,7 +53,7 @@ async function send(body: string) {
 
     text = lines.pop()!;
 
-    for (const { link, done, total, name, error } of lines.map((line) => JSON.parse(line))) {
+    for (const { link, done, total, name, ids, error } of lines.map((line) => JSON.parse(line))) {
       /* Kept at once, so a stopped publish can carry on with it. */
       last.link = link ?? last.link;
 
@@ -43,14 +62,14 @@ async function send(body: string) {
       }
 
       if (name) {
-        return name as string;
+        return { name: name as string, ids: ids as string[] };
       }
 
-      status.textContent = `Publishing ${done} / ${total}…`;
+      status.textContent = `${doing} ${done} / ${total}…`;
     }
   }
 
-  throw new Error('Publishing stopped. Press Publish again to carry on.');
+  throw new Error(stopped);
 }
 
 function fail(message: string) {
@@ -77,25 +96,48 @@ async function publish() {
   /* The pack cannot change while it is being sent. */
   locked.forEach((part) => (part.inert = true));
   button.disabled = true;
-  status.textContent = 'Publishing…';
+  const updating = published;
+  const doing = updating ? 'Updating' : 'Publishing';
+
+  status.textContent = `${doing}…`;
 
   try {
-    const stickers = await Promise.all(picked.map(async ({ pack, id, emoji, file }) => (file ? { file: await base64(file), emoji } : { pack, id, emoji })));
-    const pack = JSON.stringify([name, stickers]);
+    const there = updating ? await remoteIds(updating) : new Set<string>();
+    /* A sticker already in the published pack stays there, so it is not sent again. */
+    const stickers = await Promise.all(
+      picked.map(async ({ pack, id, emoji, file, remote }) => {
+        if (remote && there.has(remote)) {
+          return { pack: updating, id: remote, emoji };
+        }
 
-    if (pack !== last.pack) {
-      last = { pack, link: '' };
+        return file ? { file: await base64(file), emoji } : { pack, id, emoji };
+      }),
+    );
+    let body: object = { name: updating, title: name, stickers };
+
+    if (!updating) {
+      const pack = JSON.stringify([name, stickers]);
+
+      if (pack !== last.pack) {
+        last = { pack, link: '' };
+      }
+
+      body = { link: last.link, title: name, stickers };
     }
 
-    const published = await send(JSON.stringify({ link: last.link, title: name, stickers }));
+    const sent = await send(updating ? '/api/update' : '/api/publish', JSON.stringify(body), doing, `${doing} stopped. Press ${updating ? 'Update' : 'Publish'} again to carry on.`);
+
+    last = { pack: '', link: '' };
+    await keep(sent.name, sent.ids);
+
     const link = document.createElement('a');
 
-    Object.assign(link, { href: `https://t.me/addstickers/${published}`, target: '_blank', rel: 'noopener noreferrer', textContent: 'Open in Telegram' });
-    status.textContent = 'Published. ';
+    Object.assign(link, { href: `https://t.me/addstickers/${sent.name}`, target: '_blank', rel: 'noopener noreferrer', textContent: 'Open in Telegram' });
+    status.textContent = updating ? 'Updated. ' : 'Published. ';
     status.append(link);
     keepi.react('published');
   } catch (error) {
-    fail(error instanceof Error ? error.message : 'Publishing failed.');
+    fail(error instanceof Error ? error.message : `${doing} failed.`);
   } finally {
     locked.forEach((part) => (part.inert = false));
     button.disabled = false;

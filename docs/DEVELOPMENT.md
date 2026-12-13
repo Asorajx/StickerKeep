@@ -55,9 +55,9 @@ Make a settings file named `.stickerkeep.env` in your user folder, as described 
 npm run dev
 ```
 
-Publishing also needs `OWNER_ID` in the settings file. The pack is made under that Telegram account, which must have sent `/start` to the bot. Every published pack is public to anyone with its link.
+Publishing, updating and deleting also need `OWNER_ID` in the settings file. The pack is made under that Telegram account, which must have sent `/start` to the bot. Every published pack is public to anyone with its link.
 
-Open `http://localhost:5173`. The local server restarts by itself when its code changes. Without a settings file, only converting works, and without `OWNER_ID`, publishing is refused.
+Open `http://localhost:5173`. The local server restarts by itself when its code changes. Without a settings file, only converting works, and without `OWNER_ID`, publishing, updating and deleting are refused.
 
 ## Telegram tests
 

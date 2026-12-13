@@ -30,7 +30,7 @@ export function stickerSection(name: string, title: string) {
 }
 
 /* Draws one sticker's preview. Emojis come from other people, so they are only ever set as text. */
-function stickerMedia({ pack, position, preview, emoji, source = `/api/packs/${pack}/${position}`, name = '' }: DraftSticker) {
+function stickerMedia({ pack, position, preview, emoji, id, source = `/api/packs/${pack}/${position}?${id}`, name = '' }: DraftSticker) {
   const label = emoji.join('') || name;
 
   if (preview === 'video') {

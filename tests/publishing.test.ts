@@ -12,6 +12,7 @@ const NAME = 'mine_by_test_bot';
 /* A stand-in for Telegram that keeps packs in memory. It says nothing about how real Telegram behaves. */
 let sets: Map<string, StickerSet>;
 let loseReplyAt = 0;
+let uploaded = 0;
 let pause: Promise<void> | undefined;
 
 const sticker = (id: string) => ({ file_id: `file-${id}`, file_unique_id: id, is_video: false, is_animated: false }) as StickerSet['stickers'][number];
@@ -38,9 +39,40 @@ const api = async (method: string, params: Record<string, any> = {}, files: Uplo
     return true;
   }
 
+  if (method === 'deleteStickerSet') {
+    return sets.delete(params.name);
+  }
+
+  if (method === 'setStickerSetTitle') {
+    sets.get(params.name)!.title = params.title;
+    return true;
+  }
+
+  /* The calls that change one sticker name it by its file id, not its pack. */
+  const holder = [...sets.values()].find((one) => one.stickers.some((item) => item.file_id === params.sticker));
+  const at = holder?.stickers.findIndex((item) => item.file_id === params.sticker) ?? -1;
+
+  if (method === 'deleteStickerFromSet') {
+    /* Telegram is not known to allow an empty pack, so it is never asked for one. */
+    expect(holder!.stickers.length).toBeGreaterThan(1);
+    holder!.stickers.splice(at, 1);
+    return true;
+  }
+
+  if (method === 'setStickerPositionInSet') {
+    holder!.stickers.splice(params.position, 0, ...holder!.stickers.splice(at, 1));
+    return true;
+  }
+
+  if (method === 'setStickerEmojiList') {
+    holder!.stickers[at].emoji = params.emoji_list[0];
+    return true;
+  }
+
   const set = sets.get(params.name)!;
 
-  set.stickers.push(sticker(params.sticker.sticker));
+  /* Each upload becomes a new file. */
+  set.stickers.push(sticker(params.sticker.sticker.startsWith('attach:') ? `upload-${++uploaded}` : params.sticker.sticker));
 
   /* The sticker was added, but the reply never arrived. */
   if (set.stickers.length === loseReplyAt) {
@@ -54,6 +86,7 @@ const api = async (method: string, params: Record<string, any> = {}, files: Uplo
 let server: ReturnType<typeof createPackServer>;
 
 beforeEach(async () => {
+  uploaded = 0;
   sets = new Map([['source', { name: 'source', title: 'Source', stickers: ['a', 'b', 'c'].map(sticker) }]]);
   server = createPackServer(api as never, createDownload('1:fake'), 42);
   await new Promise<void>((resolve) => void server.listen(0, '127.0.0.1', resolve));
@@ -63,11 +96,11 @@ afterEach(() => void server.close());
 const picked = (id: string) => ({ pack: 'source', id, emoji: ['🙂'] });
 const pack = { title: 'Mine', stickers: [picked('a'), picked('b'), picked('c'), { file: WEBM, emoji: ['🙂'] }] };
 
-function publish(body: unknown, headers: Record<string, string> = { 'sec-fetch-site': 'same-origin' }, to = server) {
+function publish(body: unknown, headers: Record<string, string> = { 'sec-fetch-site': 'same-origin' }, to = server, path = '/api/publish') {
   const { port } = to.address() as AddressInfo;
 
   return new Promise<{ status?: number; lines: any[] }>((resolve) => {
-    const call = send({ host: '127.0.0.1', port, path: '/api/publish', method: 'POST', headers: { 'content-type': 'application/json', ...headers } }, (response) => {
+    const call = send({ host: '127.0.0.1', port, path, method: 'POST', headers: { 'content-type': 'application/json', ...headers } }, (response) => {
       let text = '';
 
       response.on('data', (chunk) => (text += chunk));
@@ -81,9 +114,9 @@ function publish(body: unknown, headers: Record<string, string> = { 'sec-fetch-s
 test('publishes pack stickers and your own file, reporting progress', async () => {
   const { lines } = await publish(pack);
 
-  expect(lines.at(-1)).toEqual({ name: NAME });
+  expect(lines.at(-1)).toEqual({ name: NAME, ids: ['file-a', 'file-b', 'file-c', 'upload-1'] });
   expect(lines.at(-2)).toEqual({ done: 4, total: 4 });
-  expect(sets.get(NAME)!.stickers.map((item) => item.file_unique_id)).toEqual(['file-a', 'file-b', 'file-c', 'attach://file']);
+  expect(sets.get(NAME)!.stickers.map((item) => item.file_unique_id)).toEqual(['file-a', 'file-b', 'file-c', 'upload-1']);
 });
 
 test('carries on after a lost reply without adding a sticker twice', async () => {
@@ -91,7 +124,7 @@ test('carries on after a lost reply without adding a sticker twice', async () =>
   const { lines } = await publish(pack);
 
   expect(lines.at(-1)).toEqual({ error: 'Publishing stopped. Press Publish again to carry on.' });
-  expect((await publish({ ...pack, link: lines[0].link })).lines.at(-1)).toEqual({ name: NAME });
+  expect((await publish({ ...pack, link: lines[0].link })).lines.at(-1)).toMatchObject({ name: NAME });
   expect(sets.get(NAME)!.stickers).toHaveLength(4);
 });
 
@@ -107,7 +140,7 @@ test('publishes your own still picture beside a video', async () => {
 
 test('never adds to an older pack with the same name', async () => {
   await publish(pack);
-  expect((await publish(pack)).lines.at(-1)).toEqual({ name: 'mine_2_by_test_bot' });
+  expect((await publish(pack)).lines.at(-1)).toMatchObject({ name: 'mine_2_by_test_bot' });
   expect(sets.get(NAME)!.stickers).toHaveLength(4);
 });
 
@@ -149,4 +182,50 @@ test('does not publish without an owner', async () => {
   await new Promise<void>((resolve) => void unset.listen(0, '127.0.0.1', resolve));
   expect((await publish(pack, undefined, unset)).status).toBe(503);
   unset.close();
+});
+
+const post = (path: string, body: unknown) => publish(body, undefined, server, path);
+const ids = () => sets.get(NAME)!.stickers.map((item) => item.file_unique_id);
+const kept = (id: string, emoji = '🙂') => ({ pack: NAME, id, emoji: [emoji] });
+
+test('makes a published pack match the new list', async () => {
+  await publish(pack);
+
+  const title = 'Mine again';
+  const stickers = [{ file: WEBM, emoji: ['🙂'] }, kept('file-c', '🐱'), kept('file-a'), picked('b')];
+  const { lines } = await post('/api/update', { name: NAME, title, stickers });
+
+  expect(lines.at(-1)).toEqual({ name: NAME, ids: ids() });
+  expect(ids()).toEqual(['upload-2', 'file-c', 'file-a', 'file-b']);
+  expect(sets.get(NAME)!.title).toBe(title);
+  expect(sets.get(NAME)!.stickers[1].emoji).toBe('🐱');
+});
+
+test('deletes only a pack your bot made', async () => {
+  await publish(pack);
+  expect((await post('/api/delete', { name: 'source' })).status).toBe(403);
+  expect((await post('/api/update', { name: 'source', title: 'x', stickers: [picked('a')] })).status).toBe(403);
+  expect((await post('/api/delete', { name: NAME })).status).toBe(200);
+  expect([...sets.keys()]).toEqual(['source']);
+  expect((await post('/api/update', { name: NAME, title: 'x', stickers: [picked('a')] })).status).toBe(404);
+});
+
+test('replaces every sticker without emptying the pack', async () => {
+  await publish(pack);
+
+  const { lines } = await post('/api/update', { name: NAME, title: 'Mine', stickers: [{ file: WEBM, emoji: ['🙂'] }] });
+
+  expect(lines.at(-1)).toEqual({ name: NAME, ids: ['upload-2'] });
+  expect(ids()).toEqual(['upload-2']);
+});
+
+test('finishes an update after a lost reply', async () => {
+  await publish(pack);
+
+  const body = { name: NAME, title: 'Mine', stickers: [kept('file-a'), { file: WEBM, emoji: ['🙂'] }] };
+
+  loseReplyAt = 2;
+  expect((await post('/api/update', body)).lines.at(-1)).toEqual({ error: 'Updating stopped. Press Update again to carry on.' });
+  expect((await post('/api/update', body)).lines.at(-1)).toHaveProperty('name');
+  expect(ids()).toEqual(['file-a', 'upload-3']);
 });

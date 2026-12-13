@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { TELEGRAM_STILL, TELEGRAM_VIDEO } from '../shared/limits.ts';
 import { MAX_STICKERS, MAX_TITLE, parseEmojis, parsePackName } from '../shared/pack.ts';
 import { detectFormat, linkName } from './lib.ts';
-import { getSet, publishPack, type Api, type Item } from './publish.ts';
+import { getSet, publishPack, updatePack, type Api, type Item } from './publish.ts';
 import { TelegramError, stickerFormat, type StickerSet } from './telegram.ts';
 
 /* Enough for 120 converted files at their largest, sent as text. */
@@ -39,14 +39,14 @@ async function readBody(request: IncomingMessage) {
   }
 
   try {
-    return JSON.parse(Buffer.concat(chunks).toString()) as { link?: unknown; title?: unknown; stickers?: unknown };
+    return JSON.parse(Buffer.concat(chunks).toString()) as { link?: unknown; name?: unknown; title?: unknown; stickers?: unknown };
   } catch {
     throw new Refused('The request could not be read.');
   }
 }
 
 /* Turns what the page sent into stickers to publish. A pack's sticker is looked up again, so no file id comes from the page. */
-async function readItems(api: Api, stickers: unknown) {
+async function readItems(api: Api, stickers: unknown, have = new Set<string>()) {
   if (!Array.isArray(stickers) || !stickers.length || stickers.length > MAX_STICKERS) {
     throw new Refused(`A pack needs 1 to ${MAX_STICKERS} stickers.`);
   }
@@ -93,7 +93,7 @@ async function readItems(api: Api, stickers: unknown) {
         throw new Refused('A sticker is no longer in its pack. Import that pack again.');
       }
 
-      item = { format: stickerFormat(found), emoji: parseEmojis(emoji), fileId: found.file_id };
+      item = { format: stickerFormat(found), emoji: parseEmojis(emoji), fileId: found.file_id, kept: have.has(found.file_unique_id) ? found.file_unique_id : undefined };
       id = found.file_unique_id;
     }
 
@@ -126,77 +126,141 @@ async function freeName(api: Api, title: string, botName: string) {
   throw new Refused('Pick another pack name.');
 }
 
-export function createPublisher(api: Api, owner: number) {
+function readTitle(title: unknown) {
+  if (typeof title !== 'string' || !title.trim() || title.length > MAX_TITLE) {
+    throw new Refused('Name your pack.');
+  }
+
+  return title.trim();
+}
+
+export function createPublisher(api: Api, owner: number, changed: (name: string) => void) {
   let botName: Promise<string> | undefined;
   let busy = false;
+
+  function bot() {
+    botName ??= api<{ username: string }>('getMe').then((me) => me.username);
+    botName.catch(() => (botName = undefined));
+    return botName;
+  }
+
+  /* Telegram only lets a bot change the packs it made, and their names end with its own. */
+  const own = async (name: string) => name.endsWith(`_by_${await bot()}`);
+
+  /* The name of a pack that may be changed, as sent by the page. */
+  async function readName(name: unknown) {
+    if (typeof name !== 'string' || parsePackName(name) !== name || !(await own(name))) {
+      throw new Refused('Only packs made by your bot can be changed.', 403);
+    }
+
+    return name;
+  }
 
   function fail(response: ServerResponse, status: number, error: string) {
     response.writeHead(status, { 'Cache-Control': 'no-store', 'Content-Type': 'application/json' });
     response.end(JSON.stringify({ error }));
   }
 
+  /* One change at a time, with errors turned into messages for the page. */
+  const change = (stopped: string, run: (body: Awaited<ReturnType<typeof readBody>>, response: ServerResponse) => Promise<void>) =>
+    async function handle(request: IncomingMessage, response: ServerResponse) {
+      if (!owner) {
+        return fail(response, 503, 'Publishing is not set up. Add OWNER_ID to your settings file.');
+      }
+
+      if (busy) {
+        return fail(response, 409, 'A pack is already being changed.');
+      }
+
+      busy = true;
+
+      try {
+        await run(await readBody(request), response);
+      } catch (error) {
+        if (error instanceof Refused) {
+          return fail(response, error.status, error.message);
+        }
+
+        console.error(error instanceof Error ? error.message : 'The change failed.');
+
+        const message = error instanceof TelegramError ? `Telegram refused: ${error.message.replace(/^\w+: (Bad Request: )?/, '')}` : stopped;
+
+        if (!response.headersSent) {
+          return fail(response, 502, message);
+        }
+
+        response.end(`${JSON.stringify({ error: message })}\n`);
+      } finally {
+        busy = false;
+      }
+    };
+
   /* Replies with one line for each step, so the page can show how far it has got. */
-  return async function publish(request: IncomingMessage, response: ServerResponse) {
-    const line = (data: unknown) => response.write(`${JSON.stringify(data)}\n`);
+  function stream(response: ServerResponse) {
+    response.writeHead(200, { 'Cache-Control': 'no-store', 'Content-Type': 'application/x-ndjson' });
+    return (data: unknown) => void response.write(`${JSON.stringify(data)}\n`);
+  }
 
-    if (!owner) {
-      return fail(response, 503, 'Publishing is not set up. Add OWNER_ID to your settings file.');
+  const publish = change('Publishing stopped. Press Publish again to carry on.', async ({ link, title, stickers }, response) => {
+    const packTitle = readTitle(title);
+    const items = await readItems(api, stickers);
+
+    /* The page sends a link back to carry on with it. Only this bot's links are taken. */
+    const name = typeof link === 'string' && parsePackName(link) === link && (await own(link)) ? link : await freeName(api, packTitle, await bot());
+    const line = stream(response);
+
+    line({ link: name, done: 0, total: items.length });
+
+    /* Logged before starting, so an unfinished pack can be found. */
+    console.log(`Publishing https://t.me/addstickers/${name}`);
+
+    /* shortcut: it carries on by counting stickers, so a very late reply from Telegram could add one twice; compare the stickers if that happens. */
+    const { set } = await publishPack(api, { name, title: packTitle, owner, items, onProgress: (done) => line({ done, total: items.length }) });
+
+    changed(name);
+    console.log(`Published https://t.me/addstickers/${name}`);
+    line({ name, ids: set.stickers.map((sticker) => sticker.file_unique_id) });
+    response.end();
+  });
+
+  const update = change('Updating stopped. Press Update again to carry on.', async (body, response) => {
+    const name = await readName(body.name);
+    const title = readTitle(body.title);
+
+    const set = await getSet(api, name);
+
+    if (!set) {
+      throw new Refused('This pack is no longer on Telegram.', 404);
     }
 
-    if (busy) {
-      return fail(response, 409, 'A pack is already being published.');
-    }
+    const items = await readItems(api, body.stickers, new Set(set.stickers.map((sticker) => sticker.file_unique_id)));
+    const line = stream(response);
 
-    busy = true;
+    console.log(`Updating https://t.me/addstickers/${name}`);
 
     try {
-      const { link, title, stickers } = await readBody(request);
+      const ids = await updatePack(api, { name, title, owner, items, onProgress: (done) => line({ done, total: items.length }) });
 
-      if (typeof title !== 'string' || !title.trim() || title.length > MAX_TITLE) {
-        throw new Refused('Name your pack.');
-      }
-
-      const items = await readItems(api, stickers);
-
-      botName ??= api<{ username: string }>('getMe').then((bot) => bot.username);
-      botName.catch(() => (botName = undefined));
-
-      /* The page sends a link back to carry on with it. Only this bot's links are taken. */
-      const bot = await botName;
-      const name = typeof link === 'string' && parsePackName(link) === link && link.endsWith(`_by_${bot}`) ? link : await freeName(api, title.trim(), bot);
-
-      response.writeHead(200, { 'Cache-Control': 'no-store', 'Content-Type': 'application/x-ndjson' });
-      line({ link: name, done: 0, total: items.length });
-
-      /* Logged before starting, so an unfinished pack can be found. */
-      console.log(`Publishing https://t.me/addstickers/${name}`);
-
-      /* shortcut: it carries on by counting stickers, so a very late reply from Telegram could add one twice; compare the stickers if that happens. */
-      await publishPack(api, { name, title: title.trim(), owner, items, onProgress: (done) => line({ done, total: items.length }) });
-
-      console.log(`Published https://t.me/addstickers/${name}`);
-      line({ name });
-      response.end();
-    } catch (error) {
-      if (error instanceof Refused) {
-        return fail(response, error.status, error.message);
-      }
-
-      console.error(error instanceof Error ? error.message : 'Publishing failed.');
-
-      const message =
-        error instanceof TelegramError
-          ? `Telegram refused: ${error.message.replace(/^\w+: (Bad Request: )?/, '')}`
-          : 'Publishing stopped. Press Publish again to carry on.';
-
-      if (!response.headersSent) {
-        return fail(response, 502, message);
-      }
-
-      line({ error: message });
+      line({ name, ids });
       response.end();
     } finally {
-      busy = false;
+      changed(name);
     }
-  };
+  });
+
+  const remove = change('The pack may not have been deleted. Try again.', async (body, response) => {
+    const name = await readName(body.name);
+
+    /* A pack already deleted in Telegram counts as done. */
+    if (await getSet(api, name)) {
+      await api('deleteStickerSet', { name });
+    }
+
+    changed(name);
+    console.log(`Deleted https://t.me/addstickers/${name}`);
+    response.writeHead(200, { 'Cache-Control': 'no-store', 'Content-Type': 'application/json' });
+    response.end('{}');
+  });
+
+  return { publish, update, remove, own };
 }

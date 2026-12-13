@@ -2,7 +2,7 @@
 
 StickerKeep turns animated WebP stickers and still pictures into Telegram stickers, in your browser.
 
-It is being built into a sticker studio that brings stickers from several sources together and publishes them as your own Telegram pack. On one page, it assembles a pack from the stickers in Telegram packs you import by link and from your own files, then publishes it as a new pack.
+It is being built into a sticker studio that brings stickers from several sources together and publishes them as your own Telegram pack. On one page, it assembles a pack from the stickers in Telegram packs you import by link and from your own files, then publishes it as a new pack. A published pack can be changed or deleted later.
 
 ## Features
 
@@ -19,6 +19,7 @@ It is being built into a sticker studio that brings stickers from several source
 - Adds several stickers at once, with Ctrl + click, a selection box or Select all
 - Saves packs in your browser when you press Save, and lists them to open or delete
 - Publishes the pack to Telegram through your bot, and carries on if publishing stops part way
+- Changes the stickers, order, emojis and name of a pack you published, or deletes it from Telegram
 - Has a mascot, Keepi, who reacts as you import, convert and pick stickers
 - Has a cartoon style, with light and dark themes that follow your system until you pick one
 

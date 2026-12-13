@@ -52,6 +52,12 @@ test('ignores a saved copy it cannot use', () => {
   expect(readSaved({ version: 1, title: 'x', stickers: [null, { id: 'a', emoji: [] }] })!.stickers).toEqual([]);
 });
 
+test('keeps only a usable published link', () => {
+  expect(readSaved(toSaved('x', [], 'cats_by_bot'))!.published).toBe('cats_by_bot');
+  expect(readSaved(toSaved('x', []))).not.toHaveProperty('published');
+  expect(readSaved({ version: 1, title: 'x', stickers: [], published: '../secret' })).not.toHaveProperty('published');
+});
+
 test('labels a saved pack, and picks the one to open', () => {
   expect(describeSaved(toSaved(' ', [sticker('a')]))).toEqual({ name: 'Untitled', count: '1 sticker' });
   expect(describeSaved(toSaved('Cats', [])).count).toBe('0 stickers');

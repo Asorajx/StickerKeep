@@ -1,8 +1,10 @@
-import { button, picked, render } from './builder';
+import { MAX_TITLE, parsePackName } from '../shared/pack';
+import { button, NOT_RUNNING, picked, render } from './builder';
 import { ask } from './dialog';
-import { add, describeSaved, fingerprint, pickSaved, readSaved, toSaved, type SavedPack } from './draft';
+import { add, describeSaved, fingerprint, parseEmojis, pickSaved, readSaved, toSaved, type SavedPack } from './draft';
 import './effects';
 import { keepi } from './mascot/app';
+import { readPack } from './packs';
 import { store } from './storage';
 import './vendor/sakuga-input.js';
 
@@ -12,6 +14,11 @@ const status = document.querySelector<HTMLParagraphElement>('#publish-status')!;
 const packView = document.querySelector<HTMLDivElement>('#pack-view')!;
 const savedView = document.querySelector<HTMLDivElement>('#saved-view')!;
 const list = document.querySelector<HTMLUListElement>('#saved-list')!;
+const publishButton = document.querySelector<HTMLButtonElement>('#publish')!;
+const addForm = document.querySelector<HTMLFormElement>('#add-published')!;
+const addInput = document.querySelector<HTMLElement & { value: string }>('#published-link')!;
+const publishedList = document.querySelector<HTMLUListElement>('#published-list')!;
+const savedStatus = document.querySelector<HTMLParagraphElement>('#saved-status')!;
 
 interface Entry {
   id: string;
@@ -22,6 +29,14 @@ interface Entry {
 /* The saved copy of the pack on screen: its id, and what it held. Both are empty for a new pack. */
 let current = '';
 let kept = '';
+
+/* The Telegram pack that the pack on screen updates. Empty until it is published. */
+export let published = '';
+
+interface Published {
+  name: string;
+  title: string;
+}
 
 const unsaved = () => Boolean(picked.length) && fingerprint(title.value, picked) !== kept;
 
@@ -58,10 +73,35 @@ function remembered() {
   }
 }
 
+/* The published packs are listed by link and title. Telegram holds the rest. */
+function readList(): Published[] {
+  try {
+    const list: Published[] = JSON.parse(localStorage.getItem('published') ?? '[]');
+
+    return list.filter(({ name, title }) => parsePackName(name) === name && typeof title === 'string');
+  } catch {
+    return [];
+  }
+}
+
+function writeList(packs: Published[]) {
+  try {
+    localStorage.setItem('published', JSON.stringify(packs));
+  } catch {}
+}
+
+/* The newest first, each once. */
+const listPack = (name: string, title: string) => writeList([{ name, title }, ...readList().filter((pack) => pack.name !== name)]);
+
 
 /* =========================
    The Pack on Screen
    ========================= */
+
+function target(name: string) {
+  published = name;
+  publishButton.textContent = name ? 'Update' : 'Publish';
+}
 
 function say(message: string, error = false) {
   status.textContent = message;
@@ -87,28 +127,51 @@ function load(id: string, pack?: SavedPack) {
   }
 
   render();
+  target(pack?.published ?? '');
   current = id;
   kept = pack ? fingerprint(pack.title, pack.stickers) : '';
   say('');
   show(packView);
 }
 
-async function save() {
-  const pack = toSaved(title.value, picked);
-  const id = current || crypto.randomUUID();
+async function write(id: string) {
+  const pack = toSaved(title.value, picked, published);
 
+  await store('packs', 'readwrite', (packs) => packs.put({ ...pack, savedAt: Date.now() }, id));
+  current = id;
+  kept = fingerprint(pack.title, pack.stickers);
+  remember(id);
+}
+
+async function save() {
   try {
-    await store('packs', 'readwrite', (packs) => packs.put({ ...pack, savedAt: Date.now() }, id));
+    await write(current || crypto.randomUUID());
   } catch {
     keepi.react('confused');
     return say('The pack could not be saved.', true);
   }
 
-  current = id;
-  kept = fingerprint(pack.title, pack.stickers);
-  remember(id);
   say('Saved.');
   keepi.react('happy');
+}
+
+/* The pack on screen is now on Telegram, with these ids in this order. */
+export async function keep(name: string, ids: string[]) {
+  picked.forEach((sticker, index) => {
+    /* Without one id for each sticker, they are all sent again next time. */
+    sticker.remote = ids.length === picked.length ? ids[index] : undefined;
+
+    if (sticker.pack === name) {
+      sticker.position = index;
+    }
+  });
+  target(name);
+  listPack(name, title.value.trim().slice(0, MAX_TITLE));
+
+  /* A saved pack remembers where it went. */
+  if (current) {
+    await write(current).catch(() => say('The pack could not be saved.', true));
+  }
 }
 
 
@@ -170,8 +233,108 @@ function row(entry: Entry) {
   return item;
 }
 
+/* A line under the lists, for what went wrong there. */
+function warn(message: string) {
+  savedStatus.textContent = message;
+  savedStatus.classList.toggle('error', Boolean(message));
+}
+
+/* A published pack is read fresh from Telegram, and only your bot's can be changed. */
+async function readOwn(name: string) {
+  const pack = await readPack(name);
+
+  if (!pack.own) {
+    throw new Error('Only packs made by your bot can be changed.');
+  }
+
+  return pack;
+}
+
+async function edit({ name }: Published) {
+  warn('');
+
+  try {
+    const pack = await readOwn(name);
+    const stickers = pack.stickers.map(({ emoji, ...sticker }, position) => ({ ...sticker, pack: pack.name, position, remote: sticker.id, emoji: parseEmojis(emoji) }));
+
+    /* It opens as a new pack, so a saved copy with your own files is never written over. */
+    await open('', { version: 1, title: pack.title, stickers, published: pack.name });
+  } catch (error) {
+    warn(error instanceof Error ? error.message : 'The pack could not be opened.');
+  }
+}
+
+/* The pack has left Telegram, and stickers that were only in it went with it. */
+export function gone(name: string) {
+  writeList(readList().filter((pack) => pack.name !== name));
+
+  if (name === published) {
+    target('');
+  }
+
+  picked.splice(0, picked.length, ...picked.filter((sticker) => sticker.pack !== name));
+  render();
+}
+
+async function removePublished({ name, title }: Published) {
+  warn('');
+
+  /* Asked every time, as this cannot be undone. */
+  if (!(await ask(`Delete "${title}" from Telegram?`, 'Delete'))) {
+    return;
+  }
+
+  const response = await fetch('/api/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) }).catch(() => null);
+
+  if (!response?.ok) {
+    return warn((await response?.json().catch(() => null))?.error ?? NOT_RUNNING);
+  }
+
+  gone(name);
+  showPublished();
+}
+
+function publishedRow(pack: Published) {
+  const item = document.createElement('li');
+  const name = document.createElement('strong');
+  const actions = document.createElement('div');
+  const editButton = button('Edit', `Edit ${pack.title}`, () => edit(pack));
+  const deleteButton = button('Delete', `Delete ${pack.title} from Telegram`, () => removePublished(pack));
+
+  deleteButton.className = 'danger';
+  name.textContent = pack.title;
+  actions.append(editButton, deleteButton);
+  item.append(name, actions);
+  return item;
+}
+
+const showPublished = () => publishedList.replaceChildren(...readList().map(publishedRow));
+
+/* For a pack published before it could be listed. */
+async function addPublished() {
+  const name = parsePackName(addInput.value);
+
+  if (!name) {
+    return warn('This is not a sticker pack link.');
+  }
+
+  warn('');
+
+  try {
+    const pack = await readOwn(name);
+
+    listPack(pack.name, pack.title);
+    addInput.value = '';
+    showPublished();
+  } catch (error) {
+    warn(error instanceof Error ? error.message : 'The pack could not be added.');
+  }
+}
+
 async function showSaved() {
   show(savedView);
+  showPublished();
+  warn('');
 
   try {
     const entries = await readAll();
@@ -205,6 +368,11 @@ async function restore() {
    ========================= */
 
 saveButton.addEventListener('click', save);
+addInput.addEventListener('keydown', (event) => event.key === 'Enter' && addForm.requestSubmit());
+addForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  addPublished();
+});
 document.querySelector('#show-saved')!.addEventListener('click', showSaved);
 document.querySelector('#back')!.addEventListener('click', () => show(packView));
 document.querySelector('#new-pack')!.addEventListener('click', () => open(''));
