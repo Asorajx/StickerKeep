@@ -15,7 +15,7 @@ const previewId = (sticker: Sticker) => (sticker.is_animated ? sticker.thumbnail
 
 export function createPackServer(api: Api, download: ReturnType<typeof createDownload>, owner = 0, login?: ReturnType<typeof createLogin>) {
   const cache = new Map<string, { at: number; set: Promise<StickerSet | null> }>();
-  const publisher = createPublisher(api, owner, (name) => cache.delete(name));
+  const publisher = createPublisher(api, owner, (name) => cache.delete(name), login);
   const changes = new Map([['/api/publish', publisher.publish], ['/api/update', publisher.update], ['/api/delete', publisher.remove]]);
 
   /* Every preview needs its pack, so one reply is shared for a short time. */
@@ -64,24 +64,27 @@ export function createPackServer(api: Api, download: ReturnType<typeof createDow
       }
 
       if (request.method === 'GET' && request.url === '/api/me') {
-        return json(response, 200, { signedIn: login.signedIn(request) });
+        return json(response, 200, { signedIn: Boolean(login.user(request)) });
       }
 
       if (request.method === 'POST' && request.url === '/api/logout') {
         return site === 'same-origin' ? login.logOut(response) : fail(response, 403, 'Not allowed.');
       }
 
-      /* Everything else works with your bot, so it needs you. */
-      if (!login.signedIn(request)) {
-        return fail(response, 401, 'Log in with Telegram first.');
-      }
+    }
+
+    /* Everything else works with your bot, so it needs someone who may use it. Without log in, that is the owner. */
+    const user = login ? login.user(request) : owner;
+
+    if (login && !user) {
+      return fail(response, 401, 'Log in with Telegram first.');
     }
 
     /* These change things, so the browser must say the request came from this app's own page. */
     const change = request.method === 'POST' && changes.get(request.url ?? '');
 
     if (change) {
-      return site === 'same-origin' && request.headers['content-type'] === 'application/json' ? change(request, response) : fail(response, 403, 'Not allowed.');
+      return site === 'same-origin' && request.headers['content-type'] === 'application/json' ? change(request, response, user) : fail(response, 403, 'Not allowed.');
     }
 
     if (request.method !== 'GET') {
@@ -105,7 +108,7 @@ export function createPackServer(api: Api, download: ReturnType<typeof createDow
         const info: PackInfo = {
           name: set.name,
           title: set.title,
-          own: owner ? await publisher.own(set.name) : false,
+          own: owner ? await publisher.own(set.name, user) : false,
           stickers: set.stickers.map((sticker) => ({
             id: sticker.file_unique_id,
             format: stickerFormat(sticker),

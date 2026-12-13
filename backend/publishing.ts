@@ -3,11 +3,15 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { TELEGRAM_STILL, TELEGRAM_VIDEO } from '../shared/limits.ts';
 import { MAX_STICKERS, MAX_TITLE, parseEmojis, parsePackName } from '../shared/pack.ts';
 import { detectFormat, linkName } from './lib.ts';
+import type { createLogin } from './login.ts';
 import { getSet, publishPack, updatePack, type Api, type Item } from './publish.ts';
 import { TelegramError, stickerFormat, type StickerSet } from './telegram.ts';
 
 /* Enough for 120 converted files at their largest, sent as text. */
 const BODY_BYTES = 85_000_000;
+
+/* A pack link without the bot's name, split before a person's mark. */
+const MARKED = /^(.+)_([0-9a-f]{6})$/;
 
 /* A problem with what was asked, with a message that is safe to show on the page. */
 class Refused extends Error {
@@ -114,9 +118,10 @@ async function readItems(api: Api, stickers: unknown, have = new Set<string>()) 
    ========================= */
 
 /* A new pack takes the first name that is free, so it never adds to an older pack. */
-async function freeName(api: Api, title: string, botName: string) {
+async function freeName(api: Api, title: string, botName: string, marked?: (name: string) => string) {
   for (let number = 1; number <= 20; number++) {
-    const name = linkName(title, botName, number);
+    /* The mark and its underscore take 7 characters of the name. */
+    const name = marked ? marked(linkName(title, botName, number, 7)) : linkName(title, botName, number);
 
     if (!(await getSet(api, name))) {
       return name;
@@ -134,7 +139,7 @@ function readTitle(title: unknown) {
   return title.trim();
 }
 
-export function createPublisher(api: Api, owner: number, changed: (name: string) => void) {
+export function createPublisher(api: Api, owner: number, changed: (name: string) => void, people?: Pick<ReturnType<typeof createLogin>, 'ids' | 'mark'>) {
   let botName: Promise<string> | undefined;
   let busy = false;
 
@@ -145,12 +150,32 @@ export function createPublisher(api: Api, owner: number, changed: (name: string)
   }
 
   /* Telegram only lets a bot change the packs it made, and their names end with its own. */
-  const own = async (name: string) => name.endsWith(`_by_${await bot()}`);
+  /* With log in, a marked pack is its publisher's, and any other is the owner's. */
+  async function own(name: string, user: number) {
+    const end = `_by_${await bot()}`;
+
+    if (!name.endsWith(end)) {
+      return false;
+    }
+
+    if (!people) {
+      return true;
+    }
+
+    const [, start, tag] = MARKED.exec(name.slice(0, -end.length)) ?? [];
+    const publisher = tag && people.ids.find((id) => people.mark(id, start + end) === tag);
+
+    return publisher ? publisher === user : user === owner;
+  }
+
+  /* Adds the person's mark just before the bot's name, which ends the link. */
+  const marked = (user: number, botName: string) =>
+    people && ((name: string) => `${name.slice(0, -`_by_${botName}`.length)}_${people.mark(user, name)}_by_${botName}`);
 
   /* The name of a pack that may be changed, as sent by the page. */
-  async function readName(name: unknown) {
-    if (typeof name !== 'string' || parsePackName(name) !== name || !(await own(name))) {
-      throw new Refused('Only packs made by your bot can be changed.', 403);
+  async function readName(name: unknown, user: number) {
+    if (typeof name !== 'string' || parsePackName(name) !== name || !(await own(name, user))) {
+      throw new Refused('You can only change your own packs.', 403);
     }
 
     return name;
@@ -162,12 +187,13 @@ export function createPublisher(api: Api, owner: number, changed: (name: string)
   }
 
   /* One change at a time, with errors turned into messages for the page. */
-  const change = (stopped: string, run: (body: Awaited<ReturnType<typeof readBody>>, response: ServerResponse) => Promise<void>) =>
-    async function handle(request: IncomingMessage, response: ServerResponse) {
+  const change = (stopped: string, run: (body: Awaited<ReturnType<typeof readBody>>, response: ServerResponse, user: number) => Promise<void>) =>
+    async function handle(request: IncomingMessage, response: ServerResponse, user: number) {
       if (!owner) {
         return fail(response, 503, 'Publishing is not set up. Add OWNER_ID to your settings file.');
       }
 
+      /* shortcut: one change at a time for everyone, which also holds one large body in memory; queue per person if people often wait. */
       if (busy) {
         return fail(response, 409, 'A pack is already being changed.');
       }
@@ -175,7 +201,7 @@ export function createPublisher(api: Api, owner: number, changed: (name: string)
       busy = true;
 
       try {
-        await run(await readBody(request), response);
+        await run(await readBody(request), response, user);
       } catch (error) {
         if (error instanceof Refused) {
           return fail(response, error.status, error.message);
@@ -201,12 +227,13 @@ export function createPublisher(api: Api, owner: number, changed: (name: string)
     return (data: unknown) => void response.write(`${JSON.stringify(data)}\n`);
   }
 
-  const publish = change('Publishing stopped. Press Publish again to carry on.', async ({ link, title, stickers }, response) => {
+  const publish = change('Publishing stopped. Press Publish again to carry on.', async ({ link, title, stickers }, response, user) => {
     const packTitle = readTitle(title);
+    const botName = await bot();
     const items = await readItems(api, stickers);
 
-    /* The page sends a link back to carry on with it. Only this bot's links are taken. */
-    const name = typeof link === 'string' && parsePackName(link) === link && (await own(link)) ? link : await freeName(api, packTitle, await bot());
+    /* The page sends a link back to carry on with it. Only the person's own links are taken. */
+    const name = typeof link === 'string' && parsePackName(link) === link && (await own(link, user)) ? link : await freeName(api, packTitle, botName, marked(user, botName));
     const line = stream(response);
 
     line({ link: name, done: 0, total: items.length });
@@ -215,7 +242,7 @@ export function createPublisher(api: Api, owner: number, changed: (name: string)
     console.log(`Publishing https://t.me/addstickers/${name}`);
 
     /* shortcut: it carries on by counting stickers, so a very late reply from Telegram could add one twice; compare the stickers if that happens. */
-    const { set } = await publishPack(api, { name, title: packTitle, owner, items, onProgress: (done) => line({ done, total: items.length }) });
+    const { set } = await publishPack(api, { name, title: packTitle, owner: user, items, onProgress: (done) => line({ done, total: items.length }) });
 
     changed(name);
     console.log(`Published https://t.me/addstickers/${name}`);
@@ -223,8 +250,8 @@ export function createPublisher(api: Api, owner: number, changed: (name: string)
     response.end();
   });
 
-  const update = change('Updating stopped. Press Update again to carry on.', async (body, response) => {
-    const name = await readName(body.name);
+  const update = change('Updating stopped. Press Update again to carry on.', async (body, response, user) => {
+    const name = await readName(body.name, user);
     const title = readTitle(body.title);
 
     const set = await getSet(api, name);
@@ -239,7 +266,7 @@ export function createPublisher(api: Api, owner: number, changed: (name: string)
     console.log(`Updating https://t.me/addstickers/${name}`);
 
     try {
-      const ids = await updatePack(api, { name, title, owner, items, onProgress: (done) => line({ done, total: items.length }) });
+      const ids = await updatePack(api, { name, title, owner: user, items, onProgress: (done) => line({ done, total: items.length }) });
 
       line({ name, ids });
       response.end();
@@ -248,8 +275,8 @@ export function createPublisher(api: Api, owner: number, changed: (name: string)
     }
   });
 
-  const remove = change('The pack may not have been deleted. Try again.', async (body, response) => {
-    const name = await readName(body.name);
+  const remove = change('The pack may not have been deleted. Try again.', async (body, response, user) => {
+    const name = await readName(body.name, user);
 
     /* A pack already deleted in Telegram counts as done. */
     if (await getSet(api, name)) {

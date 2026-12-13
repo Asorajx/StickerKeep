@@ -21,7 +21,15 @@ if ((id || secret) && (!id || !secret || key.length < 32 || !owner)) {
   process.exit(1);
 }
 
-const login = id && secret ? createLogin({ id, secret, key, url, owner }) : undefined;
+/* Other accounts that may log in, as numbers separated by commas. */
+const invited = (process.env.INVITED_IDS ?? '').split(',').map((part) => part.trim()).filter(Boolean);
+
+if (invited.some((part) => !/^[1-9]\d*$/.test(part))) {
+  console.error('INVITED_IDS must be Telegram account numbers separated by commas.');
+  process.exit(1);
+}
+
+const login = id && secret ? createLogin({ id, secret, key, url, owner, invited: invited.map(Number) }) : undefined;
 
 /* Listening on 127.0.0.1 keeps the server off the network. */
 createPackServer(createApi(token), createDownload(token), owner, login).listen(SERVER_PORT, '127.0.0.1', () => {

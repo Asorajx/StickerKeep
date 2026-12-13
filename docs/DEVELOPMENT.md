@@ -61,7 +61,9 @@ Open `http://localhost:5173`. The local server restarts by itself when its code 
 
 ## Log in with Telegram
 
-Optional. Without these settings, the local server works without logging in. With them, importing and publishing need you to log in, and only the `OWNER_ID` account is let in.
+Optional. Without these settings, the local server works without logging in. With them, importing and publishing need a log in. The `OWNER_ID` account is let in, and any account listed in `INVITED_IDS`, as numbers separated by commas. A refused account's number is printed in the terminal.
+
+Each person can change only the packs they published, told apart by a mark in the pack's link. The owner can also change packs without one. Keep `SESSION_KEY` the same once people have published, or they can no longer change their packs.
 
 1. In @BotFather, open its app, choose your bot and **Login Widget**, then **Switch to OpenID Connect Login**. Add `http://127.0.0.1:5173/api/callback` as a redirect URI. BotFather does not take `localhost`.
 2. Add the Client ID and Client Secret it shows to your settings file, as `LOGIN_ID=` and `LOGIN_SECRET=`.

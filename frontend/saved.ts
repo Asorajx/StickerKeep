@@ -239,12 +239,12 @@ function warn(message: string) {
   savedStatus.classList.toggle('error', Boolean(message));
 }
 
-/* A published pack is read fresh from Telegram, and only your bot's can be changed. */
+/* A published pack is read fresh from Telegram, and only your own can be changed. */
 async function readOwn(name: string) {
   const pack = await readPack(name);
 
   if (!pack.own) {
-    throw new Error('Only packs made by your bot can be changed.');
+    throw new Error('You can only change your own packs.');
   }
 
   return pack;

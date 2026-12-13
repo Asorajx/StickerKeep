@@ -14,15 +14,17 @@ export interface LoginSettings {
   key: string;
   /* The address the app is opened at, such as http://localhost:5173. */
   url: string;
-  /* The one account that may use the server. */
+  /* The owner of the bot, and anyone else who may use the server. */
   owner: number;
+  invited?: number[];
 }
 
 const random = () => randomBytes(32).toString('base64url');
 const decode = (part: string) => JSON.parse(Buffer.from(part, 'base64url').toString());
 
-export function createLogin({ id, secret, key, url, owner }: LoginSettings, send: typeof fetch = fetch) {
+export function createLogin({ id, secret, key, url, owner, invited = [] }: LoginSettings, send: typeof fetch = fetch) {
   const redirect = `${url}/api/callback`;
+  const ids = [owner, ...invited];
 
   const sign = (name: string, body: string) => createHmac('sha256', key).update(`${name}.${body}`).digest('base64url');
 
@@ -50,7 +52,15 @@ export function createLogin({ id, secret, key, url, owner }: LoginSettings, send
     return data.until > Date.now() ? data : null;
   }
 
-  const signedIn = (request: IncomingMessage) => readCookie(request, 'sk_session')?.user === owner;
+  /* Who is logged in, or 0. The list is checked each time, so removing someone works at once. */
+  function user(request: IncomingMessage) {
+    const session = readCookie(request, 'sk_session');
+
+    return ids.includes(session?.user) ? (session.user as number) : 0;
+  }
+
+  /* Goes in a pack's link to show who published it. A different key would leave every marked pack to the owner. */
+  const mark = (person: number, name: string) => createHmac('sha256', key).update(`pack.${person}.${name}`).digest('hex').slice(0, 6);
 
   function redirectTo(response: ServerResponse, location: string, cookies: string[] = []) {
     response.writeHead(302, { 'Cache-Control': 'no-store', 'Set-Cookie': cookies, Location: location });
@@ -115,13 +125,15 @@ export function createLogin({ id, secret, key, url, owner }: LoginSettings, send
       const claims = await readClaims(query.get('code')!, attempt.verifier);
 
       /* The id can arrive as text. */
-      if (Number(claims.id) !== owner) {
-        /* Shown so the owner can check this against OWNER_ID. */
+      const person = Number(claims.id);
+
+      if (!ids.includes(person)) {
+        /* Shown so the owner can add it to INVITED_IDS. */
         console.log(`Log in refused for account id ${claims.id}, sub ${claims.sub}.`);
         return done('?login=refused');
       }
 
-      done('', setCookie('sk_session', { user: owner }, SESSION_SECONDS));
+      done('', setCookie('sk_session', { user: person }, SESSION_SECONDS));
     } catch (error) {
       console.error(`Log in failed: ${error instanceof Error ? error.message : 'unknown'}`);
       done('?login=failed');
@@ -133,5 +145,5 @@ export function createLogin({ id, secret, key, url, owner }: LoginSettings, send
     response.end('{}');
   }
 
-  return { signedIn, start, finish, logOut };
+  return { ids, user, mark, start, finish, logOut };
 }

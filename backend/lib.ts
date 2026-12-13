@@ -36,12 +36,12 @@ export function packName(botUsername: string, suffix: string) {
 }
 
 /* The link's name, made from the pack's title. Telegram wants it to start with a letter, have no double underscores and stay within 64 characters. */
-export function linkName(title: string, botUsername: string, number = 1) {
+export function linkName(title: string, botUsername: string, number = 1, reserve = 0) {
   const end = `${number > 1 ? `_${number}` : ''}_by_${botUsername}`;
   const words = title.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().match(/[a-z0-9]+/g)?.join('_') ?? '';
   const start = /^[a-z]/.test(words) ? words : ['pack', words].filter(Boolean).join('_');
 
-  return `${start.slice(0, 64 - end.length).replace(/_$/, '')}${end}`;
+  return `${start.slice(0, 64 - end.length - reserve).replace(/_$/, '')}${end}`;
 }
 
 /* How many stickers to send when creating the pack. The rest are added one at a time. */
