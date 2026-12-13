@@ -357,6 +357,11 @@ h1 span {
   display: none;
 }
 
+/* These need the server, which the online version does not have. */
+.site :is(#import, #status, #publish, #published-heading, #add-published, #published-list, #saved-status) {
+  display: none;
+}
+
 #import,
 #add-published {
   display: flex;

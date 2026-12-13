@@ -115,6 +115,7 @@ The current implementation does not provide:
 ### 4.2 System Architecture
 
 - The frontend reads the file, resizes each frame and encodes the sticker in the browser.
+- The online version is the frontend alone, built without the Telegram features, so it has no server or secrets.
 - A local server in the backend folder holds the bot token. It reads packs from Telegram and passes previews to the page, which never sees the token or Telegram's file addresses.
 - The page sends the pack's name and stickers to the local server, which publishes them and reports each step. An update reads what the pack holds, then removes, adds and reorders until it matches. A sticker from a pack is sent as a reference and looked up again, and your own file is sent as it is.
 - Code that both sides use, such as the sticker limits, lives in a shared folder.
@@ -205,7 +206,6 @@ Updating and deleting from the page were checked with a stand-in for Telegram, a
 
 ## 10. Future Improvements
 
-- **Accounts**
-  - Telegram login.
 - **Release**
-  - Security review and public hosting.
+  - Security review.
+  - Telegram sign-in, so the online version can import and publish.

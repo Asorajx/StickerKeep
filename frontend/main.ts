@@ -8,6 +8,9 @@ import { keepi } from './mascot/app';
 import { encodeStill } from './still';
 import { chooseLength } from './trim';
 
+/* The online version has no server, so it leaves out everything that needs Telegram. */
+document.documentElement.classList.toggle('site', import.meta.env.MODE === 'site');
+
 const fileInput = document.querySelector<HTMLInputElement>('#file')!;
 const status = document.querySelector<HTMLParagraphElement>('#file-status')!;
 

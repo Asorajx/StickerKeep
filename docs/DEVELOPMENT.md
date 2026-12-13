@@ -59,6 +59,16 @@ Publishing, updating and deleting also need `OWNER_ID` in the settings file. The
 
 Open `http://localhost:5173`. The local server restarts by itself when its code changes. Without a settings file, only converting works, and without `OWNER_ID`, publishing, updating and deleting are refused.
 
+## Online version
+
+The online version is a plain website with no server. It converts, edits, downloads and saves packs, and leaves out importing and publishing.
+
+```powershell
+npm run build:site
+```
+
+The result is in `dist`. `render.yaml` holds the settings for hosting it on Render as a static site.
+
 ## Telegram tests
 
 The script in `poc/` needs a test bot of your own. Its token is kept in a settings file outside the project folder. See [poc/README.md](../poc/README.md).

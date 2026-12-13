@@ -23,6 +23,10 @@ It is being built into a sticker studio that brings stickers from several source
 - Has a mascot, Keepi, who reacts as you import, convert and pick stickers
 - Has a cartoon style, with light and dark themes that follow your system until you pick one
 
+## Online version
+
+The website version converts, edits, downloads and saves packs in your browser. Importing and publishing need the app running on your own computer.
+
 ## Running from source
 
 You'll need Node.js 24, npm, and a recent Chrome or Edge. Open a terminal in the project folder, then install the dependencies and start the app:

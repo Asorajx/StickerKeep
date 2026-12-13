@@ -1,0 +1,17 @@
+# The online version on Render: a plain website with no server, so it holds no secrets.
+services:
+  - type: web
+    name: stickerkeep
+    runtime: static
+    buildCommand: npm ci && npm run build:site
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
