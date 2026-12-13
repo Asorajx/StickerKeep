@@ -35,7 +35,7 @@ StickerKeep converts the file on the user's computer and checks it against Teleg
 | Saved Files | Each converted file is kept in this browser and listed again when the page is opened, until it is deleted. |
 | Saved Packs | Save keeps a pack in this browser, with its name, order, emojis and your converted files. Saved packs swaps the pack box for the list, to open, delete or start a new pack. The last open pack returns with the page. Publishing or updating a saved pack saves it again. |
 | Long Animations | An animation over 3 seconds is either trimmed to a chosen 3 seconds or sped up to fit, with a preview. |
-| Editor | A saved file is moved, zoomed, cut to a square, rounded, circle, heart or star shape, or trimmed, and saved over the old one or downloaded. Saved packs keep their own copy. |
+| Editor | A saved file is moved, zoomed, has its see-through margins removed so the picture fills the sticker, is cut to a square, rounded, circle, heart or star shape, or trimmed, and saved over the old one or downloaded. Saved packs keep their own copy. |
 | Still Stickers | A PNG, JPEG or WebP picture is resized and saved as a WebP of up to 512 KB. |
 | Transparency | See-through and soft edges are kept. |
 | Pack Import | Stickers from Telegram packs are previewed after pasting a link. |
@@ -78,7 +78,7 @@ The current implementation does not provide:
 | FR-11 | Save packs in the browser, then list, open and delete them, asking before anything unsaved or saved is lost. The question before deleting can be turned off. |
 | FR-12 | Keep each converted file until it is deleted, asking first. Packs that use it keep their own copy. |
 | FR-13 | Select several stickers and add them at once, skipping those already in the pack. |
-| FR-14 | Move, zoom, trim or cut a saved file to a preset shape, with a preview, and save it over the old one. |
+| FR-14 | Move, zoom, trim, remove the empty margins of or cut a saved file to a preset shape, with a preview, and save it over the old one. |
 | FR-15 | List published packs, and add one by its link if the same bot made it. |
 | FR-16 | Update a published pack's stickers, order, emojis and name, sending only what is new. |
 | FR-17 | Delete a published pack from Telegram, asking first. |
@@ -145,7 +145,7 @@ StickerKeep is built in small stages. Uncertain parts are proven with a small te
 
 ## 6. Testing & Findings
 
-StickerKeep has 44 unit tests, all passing. They cover resizing, frame timing, trimming, moving and zooming, file type checks, pack link reading, the local server, the pack builder rules, the publishing, updating and deleting steps and the mascot's mood rules. The server and publishing tests use a stand-in for Telegram.
+StickerKeep has 45 unit tests, all passing. They cover resizing, frame timing, trimming, moving and zooming, finding margins, file type checks, pack link reading, the local server, the pack builder rules, the publishing, updating and deleting steps and the mascot's mood rules. The server and publishing tests use a stand-in for Telegram.
 
 The converter was also checked by hand. An animated sticker of 36 frames and 2.25 seconds went from 311 KB at 240 x 240 to 150 KB at 512 x 512 in about a second, and the browser-made sticker played in Telegram.
 
@@ -176,6 +176,7 @@ Updating and deleting from the page were checked with a stand-in for Telegram, a
 - A copy of a sticker made by another pack has its own id, so it is not recognised as a duplicate.
 - The emoji picker holds common emojis only and cannot be searched.
 - The browser can clear saved files and packs, such as when its site data is removed.
+- Only see-through margins are removed, not plain white or coloured ones.
 - A saved sticker's preview is found by its place in its pack, so it can show the wrong picture if that pack changed. The right sticker is still published.
 - A published pack is only remembered as such after a reload if the pack was saved. Otherwise it is opened again from the published list.
 - The list of published packs is kept in this browser.
@@ -204,8 +205,6 @@ Updating and deleting from the page were checked with a stand-in for Telegram, a
 
 ## 10. Future Improvements
 
-- **Editing**
-  - Margin removal.
 - **Accounts**
   - Telegram login.
 - **Release**

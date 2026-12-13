@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { fitSize, isTooLong, place, planFrames, shorten } from '../shared/limits';
+import { fitSize, isTooLong, place, planFrames, shorten, contentBounds } from '../shared/limits';
 
 test('makes the longer side 512 and keeps the shape', () => {
   expect(fitSize(498, 498)).toEqual({ width: 512, height: 512 });
@@ -42,4 +42,19 @@ test('covers the box, then zooms and moves without leaving it', () => {
 
   expect(place(200, 100, box, 1, 0, 0)).toEqual({ left: -50, top: 0, width: 200, height: 100 });
   expect(place(100, 100, box, 0.5, 9, -9)).toEqual({ left: 75, top: -25, width: 50, height: 50 });
+});
+
+test('finds what can be seen across every frame', () => {
+  const frame = (...seen: [number, number][]) => {
+    const data = new Uint8ClampedArray(6 * 4 * 4);
+
+    for (const [x, y] of seen) {
+      data[(y * 6 + x) * 4 + 3] = 255;
+    }
+
+    return { width: 6, height: 4, data };
+  };
+
+  expect(contentBounds([frame([1, 1]), frame([4, 2])])).toEqual({ left: 1, top: 1, width: 4, height: 2 });
+  expect(contentBounds([frame()])).toEqual({ left: 0, top: 0, width: 6, height: 4 });
 });

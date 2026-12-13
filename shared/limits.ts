@@ -60,6 +60,25 @@ export function place(width: number, height: number, box: { width: number; heigh
   return { left: offset(x, size.width, box.width), top: offset(y, size.height, box.height), ...size };
 }
 
+/* The box holding everything that can be seen, in any frame. The whole picture when nothing can. */
+/* Very faint pixels do not count, as video leaves some where the picture is empty. */
+export function contentBounds(frames: { width: number; height: number; data: Uint8ClampedArray }[]) {
+  const { width, height } = frames[0];
+  let [left, top, right, bottom] = [width, height, -1, -1];
+
+  for (const { data } of frames) {
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        if (data[(y * width + x) * 4 + 3] > 16) {
+          [left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x), Math.max(bottom, y)];
+        }
+      }
+    }
+  }
+
+  return right < 0 ? { left: 0, top: 0, width, height } : { left, top, width: right - left + 1, height: bottom - top + 1 };
+}
+
 export const totalTime = (durations: number[]) => durations.reduce((sum, duration) => sum + duration, 0);
 
 /* Measured in whole frames, as that is how long the sticker will be. */

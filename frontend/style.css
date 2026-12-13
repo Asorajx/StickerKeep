@@ -565,6 +565,13 @@ dialog::backdrop {
   flex: 1;
 }
 
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
 .editor-actions {
   display: flex;
   flex-wrap: wrap;

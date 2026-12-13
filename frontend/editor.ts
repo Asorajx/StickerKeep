@@ -1,5 +1,5 @@
 import { ALL_FORMATS, BlobSource, CanvasSink, Input } from 'mediabunny';
-import { fitSize, place, shorten, TELEGRAM_VIDEO, totalTime } from '../shared/limits';
+import { contentBounds, fitSize, place, shorten, TELEGRAM_VIDEO, totalTime } from '../shared/limits';
 import type { Animation } from './decode';
 import type { SavedFile } from './draft';
 import { encodeSticker } from './encode';
@@ -11,6 +11,7 @@ const heading = document.querySelector<HTMLParagraphElement>('#edit-name')!;
 const canvas = panel.querySelector('canvas')!;
 const shapes = panel.querySelectorAll<HTMLInputElement>('[name="shape"]');
 const zoom = document.querySelector<HTMLInputElement>('#edit-zoom')!;
+const margins = document.querySelector<HTMLInputElement>('#edit-margins')!;
 const trim = document.querySelector<HTMLDivElement>('#edit-trim')!;
 const [startSlider, endSlider] = trim.querySelectorAll('input');
 const span = document.querySelector<HTMLParagraphElement>('#edit-span')!;
@@ -41,7 +42,7 @@ const SHAPES: Record<string, Path2D> = {
 };
 
 /* The file being edited. Its frames are read when it is opened. */
-let open: { id: string; file: Blob; animation: Animation; still: boolean; save: (blob: Blob) => Promise<void> } | null = null;
+let open: { id: string; file: Blob; animation: Animation; bounds: ReturnType<typeof contentBounds>; still: boolean; save: (blob: Blob) => Promise<void> } | null = null;
 let opening = '';
 let stop = () => {};
 let shown = 0;
@@ -95,27 +96,32 @@ const shape = () => [...shapes].find((choice) => choice.checked)!.value;
 
 const isMoved = () => zoom.value !== '1' || moved.x !== 0 || moved.y !== 0;
 
+/* The part of each frame that is used: all of it, or only what can be seen. */
+const area = (frame: ImageData) => (margins.checked ? open!.bounds : { left: 0, top: 0, width: frame.width, height: frame.height });
+
 /* Draws one frame as the sticker will look. A shape fills a whole sticker, and the picture covers it. */
 function cut(target: HTMLCanvasElement | OffscreenCanvas, frame: ImageData) {
   const path = SHAPES[shape()];
-  const side = Math.min(frame.width, frame.height);
-  const size = path ? fitSize(side, side) : frame;
+  const from = area(frame);
+  const side = Math.min(from.width, from.height);
+  /* Without its margins, the picture grows to fill the sticker. */
+  const size = path ? fitSize(side, side) : margins.checked ? fitSize(from.width, from.height) : frame;
 
   Object.assign(target, { width: size.width, height: size.height });
 
   const context = target.getContext('2d') as CanvasRenderingContext2D;
 
   /* An unchanged picture is copied as it is, so it loses nothing. */
-  if (!path && !isMoved()) {
+  if (!path && !isMoved() && !margins.checked) {
     context.putImageData(frame, 0, 0);
     return context;
   }
 
-  const whole = new OffscreenCanvas(frame.width, frame.height);
+  const whole = new OffscreenCanvas(from.width, from.height);
 
-  whole.getContext('2d')!.putImageData(frame, 0, 0);
+  whole.getContext('2d')!.putImageData(frame, -from.left, -from.top);
   context.imageSmoothingQuality = 'high';
-  const at = place(frame.width, frame.height, size, Number(zoom.value), moved.x, moved.y);
+  const at = place(from.width, from.height, size, Number(zoom.value), moved.x, moved.y);
 
   context.drawImage(whole, at.left, at.top, at.width, at.height);
 
@@ -173,8 +179,8 @@ function update() {
 
 /* Moves the picture by screen pixels. It stops where it would leave the sticker. */
 function move(x: number, y: number) {
-  const frame = open!.animation.frames[shown];
-  const at = place(frame.width, frame.height, canvas, Number(zoom.value), moved.x + x / canvas.clientWidth, moved.y + y / canvas.clientHeight);
+  const from = area(open!.animation.frames[shown]);
+  const at = place(from.width, from.height, canvas, Number(zoom.value), moved.x + x / canvas.clientWidth, moved.y + y / canvas.clientHeight);
 
   moved.x = (at.left - (canvas.width - at.width) / 2) / canvas.width;
   moved.y = (at.top - (canvas.height - at.height) / 2) / canvas.height;
@@ -185,6 +191,7 @@ function move(x: number, y: number) {
 function reset() {
   shapes[0].checked = true;
   zoom.value = '1';
+  margins.checked = false;
   moved.x = moved.y = 0;
   startSlider.value = '0';
   endSlider.value = endSlider.max;
@@ -226,7 +233,11 @@ export async function openEditor(file: SavedFile, save: (blob: Blob) => Promise<
   if (animation) {
     const last = String(Math.max(1, Math.round(totalTime(animation.durations) * TELEGRAM_VIDEO.fps)));
 
-    open = { id: file.id, file: file.file, animation, still: file.still, save };
+    const bounds = contentBounds(animation.frames);
+
+    /* There is nothing to remove when the picture reaches every edge. */
+    margins.disabled = bounds.width === animation.width && bounds.height === animation.height;
+    open = { id: file.id, file: file.file, animation, bounds, still: file.still, save };
     startSlider.max = endSlider.max = last;
     shown = 0;
     reset();
@@ -252,7 +263,7 @@ async function edited() {
   return (await encodeSticker({ width: frames[0].width, height: frames[0].height, durations, frames })).blob;
 }
 
-const untouched = () => shape() === 'original' && !isMoved() && (open!.still || (startSlider.value === '0' && endSlider.value === endSlider.max));
+const untouched = () => shape() === 'original' && !isMoved() && !margins.checked && (open!.still || (startSlider.value === '0' && endSlider.value === endSlider.max));
 
 /* Downloads the sticker as it looks in the editor, whether or not it has been saved. */
 async function download() {
