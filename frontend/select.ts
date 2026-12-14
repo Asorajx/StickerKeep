@@ -6,6 +6,7 @@ import { keepi } from './mascot/app';
 const packs = document.querySelector<HTMLDivElement>('#packs')!;
 const addButton = document.querySelector<HTMLButtonElement>('#add-selected')!;
 const status = document.querySelector<HTMLParagraphElement>('#publish-status')!;
+const deleteButton = document.querySelector<HTMLButtonElement>('#delete-selected')!;
 
 const FULL = 'Your pack is full.';
 
@@ -24,21 +25,27 @@ function mark(tile: Element, on: boolean) {
   }
 }
 
-/* The Add button stands beside the Select all of the first list with a selected sticker. */
+/* The button is inside a watched list, so only a real change is written. */
+function label(button: HTMLButtonElement, count: number, text: string) {
+  button.hidden = !count;
+
+  if (count && button.textContent !== text) {
+    button.textContent = text;
+  }
+}
+
+/* The Add and Delete buttons stand beside the Select all of the first list with a selected sticker. */
 function place(count: number) {
-  const text = `Add ${count} to pack`;
+  /* Only your own files can be deleted. A pack's stickers have no Delete button of their own. */
+  const files = selected().filter((tile) => tile.parentElement!.querySelector('.delete-file')).length;
   const section = [...packs.querySelectorAll('section')].find((list) => tilesIn(list).some(isSelected));
   const all = section?.querySelector('.select-all');
 
-  addButton.hidden = !count;
+  label(addButton, count, `Add ${count} to pack`);
+  label(deleteButton, files, `Delete ${files}`);
 
-  /* The button is inside a watched list, so only a real change is written. */
-  if (count && addButton.textContent !== text) {
-    addButton.textContent = text;
-  }
-
-  if (all && addButton.nextElementSibling !== all) {
-    all.before(addButton);
+  if (all && (addButton.nextElementSibling !== all || deleteButton.nextElementSibling !== addButton)) {
+    all.before(deleteButton, addButton);
   }
 }
 

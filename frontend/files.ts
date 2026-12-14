@@ -94,28 +94,50 @@ async function replaceFile(old: SavedFile, file: Blob, tile: HTMLLIElement) {
 
 /* Packs keep their own copy of a file, so deleting it here leaves them as they are. */
 async function removeFile(id: string, name: string, tile: HTMLLIElement) {
-  if (!(await ask(`Delete "${name}"?`, 'Delete', 'skip-file-delete'))) {
-    return;
+  if (await ask(`Delete "${name}"?`, 'Delete', 'skip-file-delete')) {
+    await discard([{ id, tile }], name);
   }
+}
 
+/* Several at once are asked about every time. */
+async function removeSelected() {
+  const chosen = [...packs.querySelectorAll('button[data-id].selected')]
+    .filter((button) => button.parentElement!.querySelector('.delete-file'))
+    .map((button) => ({ id: (button as HTMLButtonElement).dataset.id!, tile: button.parentElement as HTMLLIElement }));
+  const what = chosen.length === 1 ? '1 sticker' : `${chosen.length} stickers`;
+
+  if (chosen.length && (await ask(`Delete ${what}?`, 'Delete'))) {
+    await discard(chosen, what);
+  }
+}
+
+/* The files leave the browser first, so a tile is only removed once its file has gone. */
+async function discard(chosen: { id: string; tile: HTMLLIElement }[], what: string) {
   try {
-    await store('files', 'readwrite', (files) => files.delete(id));
+    /* One change holds them all, so either every file goes or none does. */
+    await store('files', 'readwrite', (files) => chosen.map(({ id }) => files.delete(id)).at(-1)!);
   } catch {
-    status.textContent = `${name} could not be deleted.`;
+    status.textContent = `${what} could not be deleted.`;
     status.classList.add('error');
     return;
   }
 
-  const section = tile.closest('section')!;
+  const section = chosen[0].tile.closest('section')!;
 
-  smoke(tile);
-  tile.remove();
-  closeEditor(id);
+  for (const { id, tile } of chosen) {
+    smoke(tile);
+    tile.remove();
+    closeEditor(id);
+  }
 
   if (!section.querySelector('li')) {
     section.remove();
+  } else if (!document.activeElement || document.activeElement === document.body || document.activeElement.id === 'delete-selected') {
+    section.querySelector<HTMLButtonElement>('.select-all')!.focus({ preventScroll: true });
   }
 }
+
+document.querySelector('#delete-selected')!.addEventListener('click', removeSelected);
 
 /* The oldest first, as each new one is listed before the rest. */
 store('files', 'readonly', (files) => files.getAll())

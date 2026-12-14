@@ -31,7 +31,7 @@ StickerKeep converts the file on the user's computer and checks it against Teleg
 | Browser Conversion | An animated WebP, GIF or WebM becomes a VP9 WebM video sticker on the user's computer, without sound. |
 | Telegram Limits | One side is 512 pixels, up to 30 frames per second, 3 seconds and 256 KB, with no sound. |
 | Drag and Drop | Several files are chosen or dragged onto the page and converted one after another. A file that fails is named, and the rest carry on. |
-| Selecting Stickers | Ctrl + click, dragging a box with the mouse or Select all picks several stickers, and one button adds them to the pack. Selected stickers are outlined and ticked, and those in the pack are labelled. |
+| Selecting Stickers | Ctrl + click, dragging a box with the mouse or Select all picks several stickers, and one button adds them to the pack. Another deletes the selected files, asking first. Selected stickers are outlined and ticked, and those in the pack are labelled. |
 | Sticker Library | Each converted file is kept in this browser and listed again when the page is opened, until it is deleted. |
 | Local Drafts | Save draft keeps a pack in this browser, with its name, order, emojis and your converted files. My packs swaps the pack box for the list, to open, delete or start a new pack. The last open draft returns with the page. Publishing or updating a draft saves it again. Clearing browser data may remove drafts. |
 | Long Animations | An animation over 3 seconds is either trimmed to a chosen 3 seconds or sped up to fit, with a preview. |
@@ -136,7 +136,7 @@ The current implementation does not provide:
 - Frames are placed on a 30 per second grid, so faster animations keep their length.
 - Sticker sides are rounded to even numbers, because an odd side stopped transparent encoding from finishing.
 - The page reaches the server through the development server, so it still loads only from its own address.
-- The style is calm at rest, with thin edges and separate surface colours, in plain CSS. Only the main actions are filled and sit on a solid shadow, and they burst when pressed. The text boxes, theme switch, drop box and progress bar are drawn, animated controls from an open source library. The editor has its own column, the Add button sits beside Select all and the progress bar takes the place of the drop box. Its styles are added in a way the security policy allows, and its shared code is included once.
+- The style is plain CSS, with thin edges and separate surface colours. The main actions are filled and sit on a solid shadow, and they burst when pressed. The text boxes, theme switch, drop box and progress bar are drawn, animated controls from an open source library. Its styles are added in a way the security policy allows, and its shared code is included once.
 - Converting and pack building share one page, so your own files and Telegram stickers go into the same pack.
 - No interface framework is used, as the app is small.
 - The link is made from the pack name, with a number added when that link is taken. Telegram requires it to end with the bot's username.
