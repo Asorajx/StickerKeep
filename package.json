@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "start": "node backend/main.ts",
     "build": "tsc && vite build",
     "build:site": "tsc && vite build --mode site",
     "preview": "vite preview",

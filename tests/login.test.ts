@@ -182,6 +182,13 @@ test('puts the mark last, whatever the pack is called', async () => {
   }
 });
 
+test('refuses a cookie with unusual letters, without stopping the server', async () => {
+  /* Node will not send these letters itself, so the check is called directly. */
+  for (const name of ['sk_session', 'sk_login']) {
+    expect(login.user({ headers: { cookie: `${name}=e30.${'a'.repeat(42)}é` } } as never)).toBe(0);
+  }
+});
+
 test('stops a removed person at once', async () => {
   const friend = await session(43);
   const request = { headers: { cookie: friend } } as never;

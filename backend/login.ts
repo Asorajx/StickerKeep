@@ -42,8 +42,10 @@ export function createLogin({ id, secret, key, url, owner, invited = [] }: Login
     const value = request.headers.cookie?.split('; ').find((cookie) => cookie.startsWith(`${name}=`))?.slice(name.length + 1);
     const [body = '', signature = ''] = value?.split('.') ?? [];
     const expected = Buffer.from(sign(name, body));
+    const given = Buffer.from(signature);
 
-    if (signature.length !== expected.length || !timingSafeEqual(Buffer.from(signature), expected)) {
+    /* Compared as bytes, as an unusual letter takes more than one. */
+    if (given.length !== expected.length || !timingSafeEqual(given, expected)) {
       return null;
     }
 

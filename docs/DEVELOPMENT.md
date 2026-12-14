@@ -90,6 +90,27 @@ npm run build:site
 
 The result is in `dist`. `render.yaml` holds the settings for hosting it on Render as a static site.
 
+### With importing and publishing
+
+The server can also run online, where it gives out the website too. It only starts there with log in set up.
+
+1. On Render, create a **Web Service** from this repository, with these commands:
+
+```bash
+npm ci --include=dev && npm run build
+```
+
+```bash
+npm start
+```
+
+2. Add these environment variables: `NODE_VERSION` as `24`, and `BOT_TOKEN`, `OWNER_ID`, `LOGIN_ID`, `LOGIN_SECRET` and `SESSION_KEY`, with `INVITED_IDS` if wanted. Use a new `SESSION_KEY`.
+3. In @BotFather, add the service's address followed by `/api/callback` as another redirect URI.
+
+Render gives the server its address. Set `APP_URL` only for your own domain.
+
+Each account is limited to 600 reads and 10 changes a minute.
+
 ## Telegram tests
 
 The script in `poc/` needs a test bot of your own. Its token is kept in a settings file outside the project folder. See [poc/README.md](../poc/README.md).

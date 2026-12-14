@@ -53,8 +53,7 @@ The current implementation does not provide:
 - Changing packs that another bot or account made
 - Saving a new pack without pressing Save
 - A moving preview of TGS stickers, which are shown as a still picture
-- A hosted server, as the local server runs only on the user's own computer
-- Logging in on the online version, or for accounts that were not invited
+- Accounts that were not invited
 - Video files other than WebM as input
 - Undoing a saved edit
 - Browsers other than Chrome and Edge
@@ -98,6 +97,7 @@ The current implementation does not provide:
 | NFR-09 | Security | Only packs made by the server's own bot can be updated or deleted. |
 | NFR-10 | Security | With log in set up, everything that uses the bot needs a signed session, given only to the owner's and invited Telegram accounts. |
 | NFR-11 | Security | With log in set up, each person can update or delete only the packs they published. |
+| NFR-12 | Security | An online server starts only with log in set up, and limits how often each account can ask. |
 
 ## 4. Setup & Design
 
@@ -117,7 +117,7 @@ The current implementation does not provide:
 ### 4.2 System Architecture
 
 - The frontend reads the file, resizes each frame and encodes the sticker in the browser.
-- The online version is the frontend alone, built without the Telegram features, so it has no server or secrets.
+- The online version is the frontend alone, built without the Telegram features, so it has no server or secrets. The server can also run online, where it gives out the website and everyone has to log in.
 - A local server in the backend folder holds the bot token. It reads packs from Telegram and passes previews to the page, which never sees the token or Telegram's file addresses.
 - The page sends the pack's name and stickers to the local server, which publishes them and reports each step. An update reads what the pack holds, then removes, adds and reorders until it matches. A sticker from a pack is sent as a reference and looked up again, and your own file is sent as it is.
 - Code that both sides use, such as the sticker limits, lives in a shared folder.
@@ -148,7 +148,7 @@ StickerKeep is built in small stages. Uncertain parts are proven with a small te
 
 ## 6. Testing & Findings
 
-StickerKeep has 52 unit tests, all passing. They cover resizing, frame timing, trimming, moving and zooming, finding margins, file type checks, pack link reading, the local server, the pack builder rules, the publishing, updating and deleting steps, logging in, keeping people's packs apart and the mascot's mood rules. The server and publishing tests use a stand-in for Telegram.
+StickerKeep has 56 unit tests, all passing. They cover resizing, frame timing, trimming, moving and zooming, finding margins, file type checks, pack link reading, the local server, the pack builder rules, the publishing, updating and deleting steps, logging in, keeping people's packs apart, the online server's files and limits, and the mascot's mood rules. The server and publishing tests use a stand-in for Telegram.
 
 The converter was also checked by hand. An animated sticker of 36 frames and 2.25 seconds went from 311 KB at 240 x 240 to 150 KB at 512 x 512 in about a second, and the browser-made sticker played in Telegram.
 
@@ -210,4 +210,4 @@ Updating and deleting from the page were checked with a stand-in for Telegram, a
 
 - **Release**
   - Security review.
-  - Telegram sign-in, so the online version can import and publish.
+  - Put the server online, so invited accounts can import and publish.
