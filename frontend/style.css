@@ -711,6 +711,30 @@ dialog::backdrop {
   object-fit: contain;
 }
 
+/* A preview that is still on its way is drawn as a sticker with a folded corner, rocking. */
+.stickers .loading,
+.ghost > .loading {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 30% 30% 0 30%;
+  background:
+    linear-gradient(135deg, #ff77b6 50%, transparent 50%) right bottom / 40% 40% no-repeat,
+    linear-gradient(135deg, #a99aff 80%, transparent 80%);
+  color: transparent;
+  animation: rock 1.2s ease-in-out infinite;
+}
+
+@keyframes rock {
+  0%,
+  100% {
+    rotate: -12deg;
+  }
+
+  50% {
+    rotate: 12deg;
+  }
+}
+
 #picked li {
   padding: 0.35rem;
   border: var(--line);

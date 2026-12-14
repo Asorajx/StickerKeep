@@ -6,10 +6,15 @@ import type { createLogin } from './login.ts';
 import { getSet, type Api } from './publish.ts';
 import { createPublisher } from './publishing.ts';
 import { serveFile, type Site } from './site.ts';
-import { stickerFormat, type createDownload, type Sticker, type StickerSet } from './telegram.ts';
+import { TelegramError, stickerFormat, type createDownload, type Sticker, type StickerSet } from './telegram.ts';
 
 const PREVIEW_BYTES = 1_000_000;
 const CACHE_MS = 60_000;
+
+/* Opening dozens of connections to Telegram at once times some out on a small server. */
+const FETCHES = 6;
+const TRIES = 3;
+const PAUSE_MS = 500;
 
 /* The most requests in a minute. One import reads up to 121 times. */
 const READS = 600;
@@ -36,9 +41,46 @@ function createLimit(most: number) {
   };
 }
 
+/* Lets only a few jobs run at once, while the rest wait their turn. */
+function createQueue(most: number) {
+  const waiting: (() => void)[] = [];
+  let running = 0;
+
+  return async <T>(job: () => Promise<T>) => {
+    while (running >= most) {
+      await new Promise<void>((resolve) => waiting.push(resolve));
+    }
+
+    running++;
+
+    try {
+      return await job();
+    } finally {
+      running--;
+      waiting.shift()?.();
+    }
+  };
+}
+
+/* Only for reading, as asking twice changes nothing. Retries when there was no reply, not after a refusal. */
+async function retry<T>(job: () => Promise<T>) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await job();
+    } catch (error) {
+      if (attempt === TRIES || error instanceof TelegramError) {
+        throw error;
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, PAUSE_MS * attempt));
+    }
+  }
+}
+
 export function createPackServer(api: Api, download: ReturnType<typeof createDownload>, owner = 0, login?: ReturnType<typeof createLogin>, web?: Site) {
   const limits = { reads: createLimit(READS), changes: createLimit(CHANGES), logIns: createLimit(LOG_INS) };
   const busy = 'Too many requests. Wait a minute.';
+  const queue = createQueue(FETCHES);
   const cache = new Map<string, { at: number; set: Promise<StickerSet | null> }>();
   const publisher = createPublisher(api, owner, (name) => cache.delete(name), login);
   const changes = new Map([['/api/publish', publisher.publish], ['/api/update', publisher.update], ['/api/delete', publisher.remove]]);
@@ -173,13 +215,16 @@ export function createPackServer(api: Api, download: ReturnType<typeof createDow
         return fail(response, 404, 'Not found.');
       }
 
-      const file = await api<{ file_path: string; file_size?: number }>('getFile', { file_id: fileId });
+      const bytes = await queue(async () => {
+        const file = await retry(() => api<{ file_path: string; file_size?: number }>('getFile', { file_id: fileId }));
 
-      if ((file.file_size ?? 0) > PREVIEW_BYTES) {
+        return (file.file_size ?? 0) > PREVIEW_BYTES ? null : retry(() => download(file.file_path, PREVIEW_BYTES));
+      });
+
+      if (!bytes) {
         return fail(response, 502, 'This preview is too large.');
       }
 
-      const bytes = await download(file.file_path, PREVIEW_BYTES);
       const type = detectType(bytes) ?? (detectFormat(bytes) === 'video' ? 'video/webm' : null);
 
       if (!type || type === 'image/gif') {

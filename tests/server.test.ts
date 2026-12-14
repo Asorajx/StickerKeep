@@ -82,6 +82,38 @@ test('never lets the token out when a download fails', async () => {
   log.mockRestore();
 });
 
+test('tries a preview again, a few at a time', async () => {
+  const tried = new Set<string>();
+  let running = 0;
+  let most = 0;
+
+  /* Each file fails the first time it is asked for. */
+  const slow = createDownload(TOKEN, async (address) => {
+    most = Math.max(most, ++running);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    running--;
+
+    if (!tried.has(String(address))) {
+      tried.add(String(address));
+      throw new Error('timed out');
+    }
+
+    return new Response(PNG);
+  });
+  const many = async (method: string, params: Record<string, unknown> = {}) =>
+    method === 'getStickerSet' ? { name: 'many', title: 'Many', stickers: Array.from({ length: 20 }, (_, i) => sticker(`s${i}`)) } : { file_path: params.file_id, file_size: 8 };
+  const other = createPackServer(many as never, slow);
+
+  await new Promise<void>((resolve) => void other.listen(0, '127.0.0.1', resolve));
+
+  const { port } = other.address() as AddressInfo;
+  const statuses = await Promise.all(Array.from({ length: 20 }, (_, i) => fetch(`http://127.0.0.1:${port}/api/packs/many/${i}`).then((response) => response.status)));
+
+  other.close();
+  expect(statuses).toEqual(Array(20).fill(200));
+  expect(most).toBe(6);
+}, 15_000);
+
 test('refuses other hosts and other websites', async () => {
   expect((await request('/api/packs/abc', { Host: 'evil.example' })).status).toBe(403);
   expect((await request('/api/packs/abc', { 'Sec-Fetch-Site': 'cross-site' })).status).toBe(403);

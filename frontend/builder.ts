@@ -29,6 +29,14 @@ export function stickerSection(name: string, title: string) {
   return section;
 }
 
+/* Shows a ring until the preview arrives, or the emoji if it never does. */
+function awaitMedia<T extends HTMLElement>(media: T, loaded: string, label: string) {
+  media.classList.add('loading');
+  media.addEventListener(loaded, () => media.classList.remove('loading'), { once: true });
+  media.addEventListener('error', () => media.replaceWith(label), { once: true });
+  return media;
+}
+
 /* Draws one sticker's preview. Emojis come from other people, so they are only ever set as text. */
 function stickerMedia({ pack, position, preview, emoji, id, source = `/api/packs/${pack}/${position}?${id}`, name = '' }: DraftSticker) {
   const label = emoji.join('') || name;
@@ -38,14 +46,14 @@ function stickerMedia({ pack, position, preview, emoji, id, source = `/api/packs
 
     Object.assign(video, { src: source, autoplay: true, loop: true, muted: true, playsInline: true });
     video.setAttribute('aria-label', label);
-    return video;
+    return awaitMedia(video, 'loadeddata', label);
   }
 
   if (preview === 'image') {
     const image = document.createElement('img');
 
     Object.assign(image, { src: source, alt: label, loading: 'lazy', draggable: false });
-    return image;
+    return awaitMedia(image, 'load', label);
   }
 
   const text = document.createElement('span');
