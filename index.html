@@ -25,6 +25,19 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-5 4-7 8-7s7 2 8 7" /></svg>
       </button>
       <div id="account-menu" popover><button id="logout" type="button">Log out</button></div>
+      <button id="settings" type="button" popovertarget="settings-menu" aria-label="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><circle cx="12" cy="12" r="7" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1" /></svg>
+      </button>
+      <div id="settings-menu" popover>
+        <fieldset id="colours">
+          <legend>Colour</legend>
+          <label><input type="radio" name="colours" value="manga" checked /> Manga Pop</label>
+          <label><input type="radio" name="colours" value="neon" /> Midnight Neon</label>
+          <label><input type="radio" name="colours" value="kawaii" /> Soft Kawaii</label>
+          <label><input type="radio" name="colours" value="mono" /> Monochrome</label>
+        </fieldset>
+        <label><input id="ask-delete" type="checkbox" /> Ask before deleting</label>
+      </div>
       <sakuga-toggle id="theme" label="Dark theme"></sakuga-toggle>
     </header>
     <main class="studio">

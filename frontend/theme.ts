@@ -1,4 +1,4 @@
-/* The page follows the system's theme until one is picked here. The pick is remembered in this browser. */
+/* The page follows the system's theme until one is picked here. The theme and colour set are remembered in this browser. */
 import './effects';
 import './vendor/sakuga-toggle.js';
 
@@ -28,3 +28,34 @@ toggle.addEventListener('change', () => {
 
 systemDark.addEventListener('change', show);
 show();
+
+/* Manga Pop is the stylesheet's own colours, so only the other sets are marked on the page. */
+const sets = ['neon', 'kawaii', 'mono'];
+const choices = document.querySelector<HTMLFieldSetElement>('#colours')!;
+
+function paint(set: string) {
+  if (sets.includes(set)) {
+    root.dataset.colours = set;
+  } else {
+    delete root.dataset.colours;
+  }
+}
+
+try {
+  const saved = localStorage.getItem('colours') ?? '';
+
+  if (sets.includes(saved)) {
+    paint(saved);
+    choices.querySelector<HTMLInputElement>(`[value="${saved}"]`)!.checked = true;
+  }
+} catch {}
+
+choices.addEventListener('change', (event) => {
+  const { value } = event.target as HTMLInputElement;
+
+  paint(value);
+
+  try {
+    localStorage.setItem('colours', value);
+  } catch {}
+});

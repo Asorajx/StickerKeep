@@ -14,7 +14,7 @@ StickerKeep is a web app for making Telegram stickers and packs. It turns moving
 - Imports Telegram packs by link, to pick stickers from several packs and your own files
 - Publishes the pack to Telegram, and lets you update or delete it later
 - Keeps your converted files and local drafts in your browser
-- A mascot, Keepi, with light and dark themes
+- A mascot, Keepi, with light and dark themes and four colour sets
 
 ## Live demo
 

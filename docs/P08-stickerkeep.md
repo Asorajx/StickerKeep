@@ -48,6 +48,7 @@ StickerKeep converts the file on the user's computer and checks it against Teleg
 | Log In | With log in set up, importing and publishing need a Telegram account that is the owner's or invited. |
 | Screen Sizes | A wide window has the stickers and pack beside an editor that stays in view. A tablet slides the editor in from the side, and a phone shows it full screen and keeps Publish and Save draft at the bottom. The drop box shrinks to a button once there are stickers. |
 | Themes | A cartoon style with light and dark themes. They follow the system until one is picked, which the browser remembers. Motion is reduced when the system asks for it. |
+| Settings | Picks one of four colour sets, Manga Pop, Midnight Neon, Soft Kawaii or Monochrome, and turns the delete questions for files and drafts off or back on. Both are remembered in this browser. |
 
 ## 2. Scope
 
@@ -77,7 +78,7 @@ The current implementation does not provide:
 | FR-08 | Reorder and remove picked stickers, set their emojis and name the pack. |
 | FR-09 | Publish the pack to Telegram, show progress and give its link. |
 | FR-10 | Carry on a stopped publish without adding a sticker twice. |
-| FR-11 | Save drafts in the browser, then list, open and delete them, asking before anything unsaved or saved is lost. The question before deleting can be turned off. |
+| FR-11 | Save drafts in the browser, then list, open and delete them, asking before anything unsaved or saved is lost. The question before deleting can be turned off, and back on in the settings. |
 | FR-12 | Keep each converted file until it is deleted, asking first. Packs that use it keep their own copy. |
 | FR-13 | Select several stickers and add them at once, skipping those already in the pack. |
 | FR-14 | Move, zoom, trim, remove the empty margins of or cut a saved file to a preset shape, with a preview, and save it over the old one. |

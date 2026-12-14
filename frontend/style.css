@@ -51,6 +51,64 @@
   color-scheme: dark;
 }
 
+/* The other colour sets. The token names stay, whatever hue they hold. */
+:root[data-colours='neon'] {
+  --bg: light-dark(#f2f6f8, #11141c);
+  --surface: light-dark(#ffffff, #1e2430);
+  --field: light-dark(#f7fafb, #141822);
+  --soft: light-dark(#e3eef0, #2a3242);
+  --fill: light-dark(#c9f7e2, #1f4a3c);
+  --border: light-dark(#d3dee2, #374054);
+  --ink: light-dark(#111827, #eef2f8);
+  --muted: light-dark(#4a5568, #b3bdcc);
+  --primary: #72f5bb;
+  --on-primary: light-dark(#111827, #0d1f18);
+  --purple: light-dark(#6a3fe0, #72f5bb);
+  --accent: light-dark(#6a3fe0, #a98bff);
+  --pink: #a98bff;
+  --outline: light-dark(#111827, #07090d);
+  --shade: light-dark(#4fc794, #07090d);
+  --sk-acc: var(--pink);
+}
+
+:root[data-colours='kawaii'] {
+  --bg: light-dark(#fbf0f6, #2b2029);
+  --surface: light-dark(#ffffff, #3a2c38);
+  --field: light-dark(#fdf7fa, #241b23);
+  --soft: light-dark(#f6e3ef, #48374a);
+  --fill: light-dark(#ecdcfb, #5b4270);
+  --border: light-dark(#ecd5e2, #564353);
+  --ink: light-dark(#4a2f45, #fbf0f6);
+  --muted: light-dark(#6f5268, #d4bfce);
+  --primary: #d9b8f5;
+  --on-primary: light-dark(#3a2236, #2b1f33);
+  --purple: light-dark(#7c47a8, #e2c8f8);
+  --accent: light-dark(#ad3668, #f8a5c0);
+  --pink: #f48fb1;
+  --outline: light-dark(#4a2f45, #150f14);
+  --shade: light-dark(#c79be0, #150f14);
+  --sk-acc: var(--pink);
+}
+
+:root[data-colours='mono'] {
+  --bg: light-dark(#f4f4f4, #161616);
+  --surface: light-dark(#ffffff, #242424);
+  --field: light-dark(#fafafa, #1b1b1b);
+  --soft: light-dark(#e8e8e8, #333333);
+  --fill: light-dark(#e2e2e2, #4a4a4a);
+  --border: light-dark(#d6d6d6, #424242);
+  --ink: light-dark(#161616, #f5f5f5);
+  --muted: light-dark(#555555, #bdbdbd);
+  --primary: light-dark(#d8d8d8, #f5f5f5);
+  --on-primary: #161616;
+  --purple: light-dark(#444444, #f5f5f5);
+  --accent: light-dark(#555555, #b5b5b5);
+  --pink: #999999;
+  --outline: light-dark(#161616, #080808);
+  --shade: light-dark(#9a9a9a, #080808);
+  --sk-acc: var(--pink);
+}
+
 
 /* =========================
    Base Styles
@@ -281,8 +339,10 @@ h1 span {
 }
 
 /* A phone keeps the account actions in a small menu instead. */
-#account {
-  display: none;
+#account,
+#settings {
+  display: grid;
+  flex: none;
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
@@ -290,7 +350,12 @@ h1 span {
   border-radius: 50%;
 }
 
-#account svg {
+#account {
+  display: none;
+}
+
+#account svg,
+#settings svg {
   width: 1.4rem;
   fill: none;
   stroke: currentColor;
@@ -298,7 +363,8 @@ h1 span {
   stroke-linecap: round;
 }
 
-#account-menu {
+#account-menu,
+#settings-menu {
   position: fixed;
   inset: 4rem 1rem auto auto;
   margin: 0;
@@ -307,6 +373,34 @@ h1 span {
   border-radius: var(--radius-panel);
   background: var(--surface);
   box-shadow: 4px 4px 0 var(--shade);
+}
+
+/* It opens under the gear, which stops moving out once the header reaches its full width. */
+#settings-menu {
+  right: max(1rem, calc(50% - 41rem));
+  width: min(17rem, 100vw - 2rem);
+  padding: 1rem;
+  color: var(--ink);
+}
+
+#colours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+
+#colours legend {
+  margin-bottom: 0.5rem;
+  font-weight: 800;
+}
+
+#settings-menu > label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 
@@ -1058,7 +1152,8 @@ dialog div {
 }
 
 /* Each shape is a chip. Its radio button stays for the keyboard and screen readers. */
-#editor fieldset label {
+#editor fieldset label,
+#colours label {
   position: relative;
   padding: 0.3rem 0.75rem;
   border: var(--line);
@@ -1066,17 +1161,20 @@ dialog div {
   cursor: pointer;
 }
 
-#editor fieldset label:has(:checked) {
+#editor fieldset label:has(:checked),
+#colours label:has(:checked) {
   border-color: var(--purple);
   background: var(--fill);
 }
 
-#editor fieldset label:has(:focus-visible) {
+#editor fieldset label:has(:focus-visible),
+#colours label:has(:focus-visible) {
   outline: 3px solid var(--purple);
   outline-offset: 2px;
 }
 
-#editor fieldset input {
+#editor fieldset input,
+#colours input {
   position: absolute;
   opacity: 0;
 }
@@ -1476,5 +1574,16 @@ sakuga-progress.compact::part(label) {
   *::after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* A narrow phone has no room for the name beside the buttons, so only the logo shows. */
+@media (max-width: 26.5rem) {
+  h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
