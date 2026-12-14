@@ -1,4 +1,4 @@
-/* Saved packs and files are kept in this browser's database. It resolves once the change is complete. */
+/* Drafts and files are kept in this browser's database. It resolves once the change is complete. */
 export function store<T>(name: 'packs' | 'files', mode: IDBTransactionMode, run: (records: IDBObjectStore) => IDBRequest<T>) {
   return new Promise<T>((resolve, reject) => {
     const open = indexedDB.open('stickerkeep', 2);

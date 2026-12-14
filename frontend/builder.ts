@@ -1,4 +1,5 @@
 import { add, MAX_STICKERS, move, parseEmojis, remove, type DraftSticker } from './draft';
+import { land, pop, smoke, squash } from './effects';
 import { openPicker } from './emoji';
 import { keepi } from './mascot/app';
 
@@ -19,11 +20,14 @@ export function stickerSection(name: string, title: string) {
   const heading = document.createElement('h2');
   const list = document.createElement('ul');
 
+  const tally = document.createElement('span');
+
   section.dataset.name = name;
   heading.textContent = title;
+  tally.className = 'tally';
   list.className = 'stickers';
   head.className = 'view-head';
-  head.append(heading, button('Select all', `Select all in ${title}`, () => {}));
+  head.append(heading, tally, button('Select all', `Select all in ${title}`, () => {}));
   head.lastElementChild!.className = 'select-all';
   section.append(head, list);
   return section;
@@ -62,14 +66,30 @@ function stickerMedia({ pack, position, preview, emoji, id, source = `/api/packs
   return text;
 }
 
-function toggle(sticker: DraftSticker) {
-  if (add(picked, sticker)) {
+function toggle(sticker: DraftSticker, pressed: Element) {
+  const added = add(picked, sticker);
+
+  if (added) {
     keepi.react('happy');
+    pop(pressed);
+    squash(pressed);
   } else {
+    /* A full pack refuses a new sticker, and then nothing leaves it. */
+    const row = items.get(sticker.id);
+
+    if (row) {
+      smoke(row);
+    }
+
     remove(picked, sticker.id);
   }
 
   render();
+
+  /* Only a single pick moves, so adding many at once stays calm. */
+  if (added) {
+    land(items.get(sticker.id)!);
+  }
 }
 
 /* A tile is a button that adds the sticker to your pack, or takes it out again. */
@@ -77,7 +97,7 @@ export function sourceTile(draft: () => DraftSticker) {
   const item = document.createElement('li');
   const button = document.createElement('button');
 
-  Object.assign(button, { type: 'button', onclick: () => toggle(draft()) });
+  Object.assign(button, { type: 'button', onclick: () => toggle(draft(), button) });
   button.dataset.id = draft().id;
   drafts.set(button, draft);
   button.append(stickerMedia(draft()));
@@ -173,7 +193,7 @@ function createItem(sticker: DraftSticker) {
 
   controls.append(
     button('‹', 'Move earlier', () => shift(-1)),
-    button('×', 'Remove', () => toggle(sticker)),
+    button('×', 'Remove', () => toggle(sticker, item)),
     button('›', 'Move later', () => shift(1)),
   );
   item.append(thumbnail, emoji, controls);

@@ -4,26 +4,46 @@
 
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f6f5ff, #15142b);
-  --surface: light-dark(#ffffff, #211f42);
-  --ink: light-dark(#1d1c52, #eceaff);
-  --muted: light-dark(#55568a, #b9b7e0);
-  --soft: light-dark(#e6e8ff, #34316b);
-  --fill: light-dark(#b9bffa, #4b4f9e);
-  --shade: light-dark(#9aa1ec, #0a0917);
-  --accent: light-dark(#c4185f, #ff77b0);
-  --on-accent: light-dark(#ffffff, #2a0718);
-  --danger: light-dark(#b42318, #ff8a80);
-  --line: 2px solid var(--ink);
-  --radius: 0.75rem;
 
-  /* Colours the drawn text boxes and effects read. */
+  /* Surfaces */
+  --bg: light-dark(#f5f2ff, #181625);
+  --surface: light-dark(#ffffff, #252138);
+  --field: light-dark(#f9f7ff, #191725);
+  --soft: light-dark(#eee9ff, #322c4c);
+  --fill: light-dark(#dcd3ff, #453b72);
+  --border: light-dark(#ddd5ec, #413953);
+
+  /* Text */
+  --ink: light-dark(#28234e, #f4efff);
+  --muted: light-dark(#554b70, #bbb3d1);
+
+  /* Colours */
+  --primary: light-dark(#ab99fa, #ad98fa);
+  --on-primary: light-dark(#28234e, #1d1933);
+  --purple: light-dark(#6a50be, #c3b3ff);
+  --accent: light-dark(#b4306b, #f18bbb);
+  --on-accent: light-dark(#ffffff, #2a0718);
+  --pink: light-dark(#f68cbc, #f18bbb);
+  --danger: light-dark(#b42318, #ff8a80);
+
+  /* Edges */
+  --outline: light-dark(#28234e, #0e0c17);
+  --shade: light-dark(#9f96e2, #0e0c17);
+  --line: 1px solid var(--border);
+  --radius: 0.7rem;
+  --radius-panel: 1rem;
+
+  /* Room taken by a phone's rounded corners and home bar. */
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* Colours the drawn controls and effects read. */
   --sk-card: var(--surface);
   --sk-ink: var(--ink);
   --sk-soft: var(--shade);
+  --sk-dim: var(--muted);
 }
 
-/* The theme button overrides the system's choice. */
+/* The theme switch overrides the system's choice. */
 :root[data-theme='light'] {
   color-scheme: light;
 }
@@ -48,43 +68,85 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: system-ui, sans-serif;
+  line-height: 1.45;
 }
 
-main {
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: 1rem;
+h2,
+h3 {
+  margin: 0;
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 h2 {
-  margin: 1.5rem 0 0.75rem;
-  font-size: 1.15rem;
-  font-weight: 800;
+  font-size: 1.1rem;
+}
+
+h3 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1rem;
 }
 
 a {
   color: var(--accent);
 }
 
-/* Buttons sit on a solid shadow and squash flat into it when pressed. */
-button,
-::file-selector-button {
-  padding: 0.45rem 1rem;
+[hidden] {
+  display: none !important;
+}
+
+/* Effects drawn past the edge never widen the page. */
+:root,
+body {
+  overflow-x: clip;
+}
+
+:focus-visible {
+  outline: 3px solid var(--purple);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 1rem;
+  background: var(--fill) padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--purple);
+}
+
+
+/* =========================
+   Controls
+   ========================= */
+
+/* A plain button is quiet: a thin edge and no shadow. */
+button {
+  min-height: 2.25rem;
+  padding: 0.35rem 0.9rem;
   border: var(--line);
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: 3px 3px 0 var(--shade);
   color: var(--ink);
   font: inherit;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
-  transition: transform 80ms, box-shadow 80ms;
+  transition: transform 80ms, box-shadow 80ms, background-color 150ms, border-color 150ms;
 }
 
-button:active,
-::file-selector-button:active {
-  box-shadow: none;
-  transform: translate(3px, 3px) scale(1.03, 0.94);
+button:hover {
+  border-color: var(--primary);
+  background: var(--soft);
+}
+
+button:active {
+  transform: scale(1.03, 0.94);
 }
 
 button:disabled {
@@ -92,15 +154,30 @@ button:disabled {
   cursor: default;
 }
 
-/* The one main action is filled, and a deleting one is red. */
-#publish {
-  background: var(--accent);
-  color: var(--on-accent);
+/* The main actions are filled and sit on a hard shadow, which presses flat. */
+button.primary {
+  border: 2px solid var(--outline);
+  background: var(--primary);
+  box-shadow: 3px 3px 0 var(--shade);
+  color: var(--on-primary);
+  font-weight: 800;
+}
+
+button.primary:hover {
+  background: color-mix(in srgb, var(--primary) 85%, var(--pink));
+}
+
+button.primary:active {
+  box-shadow: 0 0 0 var(--shade);
+  transform: translate(3px, 3px) scale(1.02, 0.96);
 }
 
 button.danger {
-  border-color: var(--danger);
   color: var(--danger);
+}
+
+button.danger:hover {
+  border-color: var(--danger);
 }
 
 input[type='text'] {
@@ -108,7 +185,7 @@ input[type='text'] {
   padding: 0.45rem 0.75rem;
   border: var(--line);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--field);
   color: var(--ink);
   font: inherit;
 }
@@ -117,29 +194,30 @@ input::placeholder {
   color: var(--muted);
 }
 
-:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
+input[type='range'],
+input[type='radio'],
+input[type='checkbox'] {
+  accent-color: var(--purple);
 }
 
-/* Scrollbars are drawn like the buttons. */
-::-webkit-scrollbar {
-  width: 0.9rem;
-  height: 0.9rem;
-}
-
-::-webkit-scrollbar-track {
-  margin: 0.75rem 0;
-}
-
-::-webkit-scrollbar-thumb {
+/* The drawn text boxes rest as quiet as other fields. */
+sakuga-input::part(input) {
   border: var(--line);
-  border-radius: 1rem;
-  background: var(--fill);
+  border-radius: var(--radius);
+  background: var(--field);
+  box-shadow: none;
+  color: var(--ink);
+  font-weight: 400;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: var(--accent);
+sakuga-input::part(input)::placeholder {
+  color: var(--muted);
+}
+
+sakuga-input::part(input):focus {
+  border-color: var(--purple);
+  outline: 2px solid var(--primary);
+  outline-offset: 0;
 }
 
 #status,
@@ -147,7 +225,7 @@ input::placeholder {
 #publish-status,
 #edit-status,
 #saved-status {
-  font-weight: 700;
+  color: var(--muted);
 }
 
 #status.error,
@@ -158,6 +236,12 @@ input::placeholder {
   color: var(--danger);
 }
 
+#status:empty,
+#file-status:empty,
+#publish-status:empty {
+  margin: 0;
+}
+
 
 /* =========================
    Header
@@ -165,40 +249,41 @@ input::placeholder {
 
 header {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.75rem 1.25rem;
-  border-bottom: var(--line);
-  background: var(--surface);
+  max-width: 84rem;
+  margin: 0 auto;
+  padding: max(0.75rem, env(safe-area-inset-top)) 1rem 0.25rem;
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 0.6rem;
+  margin-right: auto;
 }
 
 h1 {
   margin: 0;
-  font-size: 1.6rem;
+  font-size: 1.5rem;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 /* The second word takes Keepi's colour, darkened on the light theme so it stays readable. */
 h1 span {
-  color: light-dark(#5b4bc4, #a99aff);
+  color: var(--purple);
 }
 
-/* The buttons stay together on the right. */
-header .brand {
-  margin-right: auto;
-}
-
+/* The switch is drawn larger than its button, so it sits above what is around it. */
 #theme {
-  display: grid;
+  position: relative;
+  z-index: 3;
+}
+
+/* A phone keeps the account actions in a small menu instead. */
+#account {
+  display: none;
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
@@ -206,104 +291,164 @@ header .brand {
   border-radius: 50%;
 }
 
-#theme svg {
-  width: 1.9rem;
-  height: 1.9rem;
-  overflow: visible;
-  /* The outline is painted under the fill, so it never eats into small shapes. */
-  paint-order: stroke;
-  stroke: var(--ink);
-  stroke-width: 3.6;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  transition: transform 0.2s;
-}
-
-#theme:hover svg {
-  transform: rotate(-15deg) scale(1.1);
-}
-
-#theme .sun,
-#theme[aria-pressed='true'] .moon {
-  display: none;
-}
-
-#theme[aria-pressed='true'] .sun {
-  display: block;
-}
-
-/* The sun is only seen on the dark theme, so it has a warm outline there. */
-#theme .sun {
-  stroke: #a84f00;
-}
-
-.sun .rays {
-  fill: #ff9f1c;
-}
-
-.sun .face {
-  fill: #ffd23f;
-}
-
-.moon .face {
-  fill: #aab2ff;
-}
-
-.moon .star {
-  fill: #ff5fa8;
-  stroke-width: 2.5;
-}
-
-#theme .eyes,
-#theme .smile {
+#account svg {
+  width: 1.4rem;
   fill: none;
-  stroke: #6b2f00;
-  stroke-width: 1.7;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
 }
 
-#theme .moon .eyes,
-#theme .moon .smile {
-  stroke: #1d1c52;
-}
-
-#theme.switched svg {
-  animation: swap 0.4s;
-}
-
-@keyframes swap {
-  from {
-    transform: rotate(-120deg) scale(0.3);
-  }
-
-  65% {
-    transform: rotate(12deg) scale(1.2);
-  }
+#account-menu {
+  position: fixed;
+  inset: 4rem 1rem auto auto;
+  margin: 0;
+  padding: 0.5rem;
+  border: var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: 4px 4px 0 var(--shade);
 }
 
 
 /* =========================
-   Converter
+   Studio
    ========================= */
 
-#file {
-  width: 100%;
-  font: inherit;
-  font-weight: 700;
-  margin-top: 1rem;
-  padding: 2rem 1rem;
-  border: 2px dashed var(--ink);
-  border-radius: var(--radius);
+.studio {
+  max-width: 84rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(19rem, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.library {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.builder,
+.editing {
+  padding: 1rem;
+  border: var(--line);
+  border-radius: var(--radius-panel);
   background: var(--surface);
 }
 
-::file-selector-button {
-  margin-right: 1rem;
+.view-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.view-head h2 {
+  margin-right: auto;
+}
+
+
+/* =========================
+   Import
+   ========================= */
+
+#import {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+#link {
+  flex: 1;
+  min-width: 0;
+  --sk-input-width: 100%;
+}
+
+#dropzone {
+  margin-top: 0.75rem;
+  --sk-card: var(--soft);
+  --sk-ink: var(--purple);
+}
+
+/* With stickers on the page, the link and a small upload box share a row. */
+#import-box.compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.compact #import {
+  flex: 1 1 22rem;
+}
+
+.compact :is(#dropzone, sakuga-progress) {
+  flex: 1 0 12rem;
+  margin: 0;
+}
+
+.site .compact #dropzone {
+  flex-basis: 100%;
 }
 
 /* The box lights up while a file is held over the page. */
-.dropping #file {
-  border-color: var(--accent);
+.dropping #dropzone {
+  --sk-card: var(--fill);
+}
+
+/* Wide enough for "Importing…", so the link box does not change size. */
+#import button {
+  min-width: 8.5rem;
+}
+
+#status.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* A short question or notice about a pack on Telegram, with its buttons. */
+.note-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius);
   background: var(--soft);
+}
+
+.note-box p {
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.note-box strong {
+  display: block;
+}
+
+.note-box a {
+  font-size: 0.875rem;
+}
+
+.note-box div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 /* Each file that failed has its own line. */
@@ -311,305 +456,31 @@ header .brand {
   white-space: pre-line;
 }
 
-/* =========================
-   Studio
-   ========================= */
-
-.studio {
-  max-width: 76rem;
-}
-
-.columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.25rem;
-}
-
-.columns > * {
-  padding: 1rem;
-  border: var(--line);
-  border-radius: 1.25rem;
-  background: var(--surface);
-  box-shadow: 5px 5px 0 var(--shade);
-}
-
-/* The files and the editor share a box, side by side. */
-.workspace {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.25rem;
-  align-items: start;
-}
-
-.editing h2 {
-  margin-top: 0;
-}
-
-#edit-empty {
-  display: grid;
-  place-items: center;
-  min-height: 16rem;
-  margin: 0;
-  padding: 1rem;
-  border: 2px dashed var(--ink);
-  border-radius: var(--radius);
-  color: var(--muted);
-  font-weight: 700;
-  text-align: center;
-}
-
-#editor:not([hidden]) + #edit-empty {
-  display: none;
-}
-
 /* These need the server, which the online version does not have. */
-.site :is(#import, #status, #publish, #published-heading, #add-published, #published-list, #saved-status) {
+.site :is(#import, #status, #publish, #published-heading, #restore-note, #published-list, #saved-status, .needs-server) {
   display: none;
 }
 
-#import,
-#add-published {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-#link,
-#published-link {
-  flex: 1;
-  min-width: 0;
-  --sk-input-width: 100%;
-}
-
-#status:empty,
-#file-status:empty,
-#publish-status:empty {
-  margin: 0;
-}
-
-/* Keepi waits below the empty count, then steps beside it once the pack has a sticker. */
-.pack-status {
-  display: flex;
-  flex-direction: column;
-}
-
-#keepi {
-  --keepi-size: 9rem;
-  align-self: center;
-  margin: 1rem 0;
-}
-
-#keepi .keepi {
-  display: block;
-  transition: width 0.3s, height 0.3s;
-}
-
-/* There is nothing to publish or save until the pack has a sticker. */
-.builder:not(:has(#picked li)) .publish-bar {
+html:not(.site) .site-only {
   display: none;
 }
 
-/* Publish stays at the bottom of the screen while the pack's stickers scroll behind it. */
-.publish-bar {
-  position: sticky;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1rem;
-  bottom: 0;
-  margin: 0 -1rem -1rem;
-  padding: 0.75rem 1rem 1rem;
-  border-top: var(--line);
-  background: var(--surface);
-}
 
-/* The message sits beside the button, and drops below it when there is no room. */
-#publish-status {
-  flex: 1 1 10rem;
-  margin: 0;
-}
-
-.builder:has(#picked li) .pack-status {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.builder:has(#picked li) #keepi {
-  --keepi-size: 3.5rem;
-  margin: 0 0.5rem 0 0;
-}
-
-.view-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-}
-
-.view-head h2 {
-  margin: 0;
-}
-
-#saved-list,
-#published-list {
-  display: grid;
-  gap: 0.75rem;
-  padding: 0;
-  list-style: none;
-}
-
-:is(#saved-list, #published-list) li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  padding: 0.75rem;
-  border: var(--line);
-  border-radius: var(--radius);
-}
-
-:is(#saved-list, #published-list) strong {
-  flex: 1 1 8rem;
-  overflow-wrap: anywhere;
-}
-
-#saved-list span {
-  color: var(--muted);
-  font-weight: 700;
-}
-
-:is(#saved-list, #published-list) div,
-dialog div {
-  display: flex;
-  gap: 0.5rem;
-}
-
-dialog {
-  max-width: min(22rem, 100vw - 2rem);
-  padding: 1.25rem;
-  border: var(--line);
-  border-radius: 1.25rem;
-  background: var(--surface);
-  box-shadow: 5px 5px 0 var(--shade);
-  color: var(--ink);
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-dialog p {
-  margin-top: 0;
-}
-
-#ask label:not([hidden]) {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-  font-weight: 400;
-}
-
-dialog input {
-  accent-color: var(--accent);
-}
-
-dialog div {
-  justify-content: flex-end;
-}
-
-dialog::backdrop {
-  background: rgb(10 9 23 / 0.55);
-}
-
-#trim {
-  width: 22rem;
-}
-
-#trim canvas,
-#editor canvas {
-  display: block;
-  max-width: 100%;
-  max-height: 16rem;
-  margin: 0 auto;
-}
-
-#trim canvas {
-  border: var(--line);
-  border-radius: var(--radius);
-}
-
-#trim fieldset,
-#editor fieldset {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1.25rem;
-  margin: 1rem 0;
-  padding: 0;
-  border: 0;
-}
-
-#trim input[type='range'] {
-  width: 100%;
-}
-
-/* The picture can be dragged around. The colour is for the line around the shape. */
-#editor canvas {
-  color: var(--accent);
-  cursor: move;
-  touch-action: none;
-}
-
-.slider {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  font-weight: 700;
-}
-
-#editor input {
-  accent-color: var(--accent);
-}
-
-.slider input {
-  flex: 1;
-}
-
-.check {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0.75rem 0;
-}
-
-.editor-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  margin-top: 0.75rem;
-}
-
-.editor-actions p {
-  margin: 0;
-}
-
-#title {
-  display: block;
-  --sk-input-width: 100%;
-}
-
-#count {
-  color: var(--muted);
-  font-weight: 700;
-}
+/* =========================
+   Stickers
+   ========================= */
 
 .stickers {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
   gap: 0.75rem;
+  margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.stickers li {
+  position: relative;
 }
 
 .stickers button[data-id],
@@ -624,22 +495,66 @@ dialog::backdrop {
 .stickers button[data-id] {
   position: relative;
   padding: 0.5rem;
-  border-color: transparent;
-  box-shadow: none;
+  border: 2px solid transparent;
+  border-radius: var(--radius-panel);
 }
 
-/* One of your files can be deleted from its corner. */
-.stickers li {
-  position: relative;
+.stickers button[data-id]:hover {
+  border-color: var(--border);
+  background: var(--surface);
+  transform: translateY(-2px);
 }
 
-/* Delete and Edit line up inside the left edge of the tile, away from the selection tick. */
+.stickers button[data-id]:active {
+  transform: scale(1.06, 0.9);
+}
+
+/* A selected sticker is outlined and ticked, and waits for the Add button. */
+.stickers button[data-id].selected {
+  border-color: var(--purple);
+  box-shadow: inset 0 0 0 1px var(--purple);
+  background: var(--soft);
+}
+
+.stickers button.selected::before {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+  z-index: 1;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  content: '✓';
+  font-size: 0.85rem;
+  font-weight: 800;
+  line-height: 1.35rem;
+}
+
+/* A small label marks a sticker that is in your pack. */
+.stickers button[aria-pressed='true']::after {
+  position: absolute;
+  bottom: -0.45rem;
+  left: 0.3rem;
+  padding: 0 0.35rem;
+  border: 1px solid var(--pink);
+  border-radius: 1rem;
+  background: var(--surface);
+  color: var(--ink);
+  content: 'In pack';
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 0.95rem;
+}
+
+/* Delete sits in the top left corner of a tile, and Edit in the bottom right. */
 .stickers button.delete-file,
 .stickers button.edit-file {
   position: absolute;
-  left: 0.25rem;
   z-index: 1;
   width: 1.75rem;
+  min-height: 0;
   height: 1.75rem;
   padding: 0;
   border-radius: 50%;
@@ -647,59 +562,47 @@ dialog::backdrop {
 }
 
 .stickers button.delete-file {
-  top: 0.25rem;
+  top: 0.35rem;
+  left: 0.35rem;
 }
 
 .stickers button.edit-file {
-  bottom: 0.25rem;
+  right: 0.35rem;
+  bottom: 0.35rem;
 }
 
-.stickers button[data-id]:hover {
-  border-color: var(--ink);
-  transform: translateY(-3px) rotate(-2deg);
+/* With a mouse they stay faint until the tile is pointed at or reached by keyboard. */
+@media (hover: hover) {
+  .stickers button:is(.delete-file, .edit-file) {
+    opacity: 0.55;
+    transition: opacity 150ms;
+  }
+
+  .stickers li:is(:hover, :focus-within) button:is(.delete-file, .edit-file) {
+    opacity: 1;
+  }
 }
 
-.stickers button[data-id]:active {
-  transform: scale(1.06, 0.9);
-}
+/* A finger gets a larger target around the same small circle, which is always solid. */
+@media (hover: none) {
+  .stickers button.delete-file,
+  .stickers button.edit-file {
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0.5rem solid transparent;
+    background: var(--field) padding-box;
+    box-shadow: inset 0 0 0 1px var(--muted);
+  }
 
-.stickers button[aria-pressed='true'] {
-  border-color: var(--ink);
-  background: var(--soft);
-  box-shadow: 4px 4px 0 var(--shade);
-  animation: pop 0.3s;
-}
+  .stickers button.delete-file {
+    top: 0;
+    left: 0;
+  }
 
-/* A selected sticker has a tick, and waits for the Add button. */
-.stickers button.selected {
-  border-color: var(--accent);
-  background: var(--fill);
-}
-
-.stickers button.selected::before {
-  position: absolute;
-  right: -0.5rem;
-  bottom: -0.5rem;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--on-accent);
-  content: '✓';
-  font-size: 1rem;
-  line-height: 1.5rem;
-}
-
-/* A sparkle marks a picked sticker. */
-.stickers button[aria-pressed='true']::after {
-  position: absolute;
-  top: -0.6rem;
-  right: -0.6rem;
-  width: 1.6rem;
-  height: 1.6rem;
-  background: var(--accent);
-  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
-  content: '';
+  .stickers button.edit-file {
+    right: 0;
+    bottom: 0;
+  }
 }
 
 .stickers img,
@@ -724,54 +627,218 @@ dialog::backdrop {
   animation: rock 1.2s ease-in-out infinite;
 }
 
-@keyframes rock {
-  0%,
-  100% {
-    rotate: -12deg;
-  }
-
-  50% {
-    rotate: 12deg;
-  }
-}
-
-#picked li {
-  padding: 0.35rem;
-  border: var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
 /* Dragging here draws a selection box, so it does not highlight text. */
 #packs {
   user-select: none;
 }
 
-#packs .view-head {
-  margin: 1.5rem 0 0.75rem;
+#packs section {
+  margin-top: 1.25rem;
+}
+
+#packs .stickers button[data-id] {
+  background: var(--surface);
+}
+
+#packs .stickers button[data-id].selected {
+  background: var(--soft);
+}
+
+/* New stickers pop into the collection. */
+#packs .stickers li {
+  animation: arrive 0.35s ease-out backwards;
 }
 
 .select-box {
   position: absolute;
   z-index: 2;
-  border: 2px solid var(--accent);
-  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  border: 2px solid var(--purple);
+  background: color-mix(in srgb, var(--primary) 20%, transparent);
   pointer-events: none;
 }
 
-/* Stays in view while the stickers scroll. */
-#selection:not([hidden]) {
+#add-selected {
+  padding-block: 0.2rem;
+}
+
+/* A list's name and buttons stay in view while its stickers scroll. */
+#packs .view-head {
   position: sticky;
-  bottom: 0.5rem;
-  z-index: 1;
+  top: 0;
+  z-index: 3;
+  margin-bottom: 0.25rem;
+  padding: 0.5rem 0;
+  background: var(--bg);
+}
+
+#packs .view-head h2 {
+  margin: 0;
+}
+
+.tally {
+  margin-right: auto;
+  color: var(--muted);
+}
+
+#packs .select-all {
+  border-color: transparent;
+  background: transparent;
+  color: var(--purple);
+}
+
+#packs .select-all:hover {
+  background: var(--soft);
+}
+
+
+/* =========================
+   Your Pack
+   ========================= */
+
+#count {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* The pack's name reads as a title, and turns into a box when it is edited. */
+.pack-name {
+  flex: 1;
+  min-width: 0;
+  margin-right: auto;
+}
+
+.pack-name h2 {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+#title {
+  min-width: 0;
+  --sk-input-width: auto;
+}
+
+#title::part(input) {
+  field-sizing: content;
+  min-width: 10.5rem;
+  max-width: 100%;
+  margin-left: -0.5rem;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+#title::part(input):hover {
+  border-color: var(--border);
+}
+
+#title::part(input):focus {
+  border-color: var(--purple);
+  background: var(--field);
+}
+
+.pencil {
+  color: var(--muted);
+  cursor: text;
+}
+
+/* Keepi and a note wait in an empty pack, then Keepi alone steps aside. */
+.pack-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 0.5rem 0 0.25rem;
+}
+
+#keepi {
+  --keepi-size: 4.5rem;
+  flex: none;
+}
+
+#keepi .keepi {
+  display: block;
+  transition: width 0.3s, height 0.3s;
+}
+
+/* The three notes share one place, so changing between them moves nothing. */
+.empty-note {
+  display: grid;
+  max-width: 22rem;
+  color: var(--muted);
+}
+
+.empty-note p {
+  grid-area: 1 / 1;
+  align-self: center;
+  margin: 0;
+  visibility: hidden;
+}
+
+.library:not(:has(#packs section)) .note-none,
+.library:has(#packs section):not(:has(#packs .selected)) .note-some,
+.library:has(#packs .selected) .note-selected {
+  visibility: visible;
+}
+
+.empty-note strong {
+  display: block;
+  color: var(--ink);
+}
+
+.builder:has(#picked li) .pack-status {
+  justify-content: flex-end;
+  padding: 0.25rem 0;
+}
+
+.builder:has(#picked li) #keepi {
+  --keepi-size: 3.25rem;
+}
+
+.builder:has(#picked li) .empty-note {
+  display: none;
+}
+
+/* There is nothing to publish or save until the pack has a sticker. */
+.builder:not(:has(#picked li)) .publish-bar {
+  display: none;
+}
+
+/* Publish stays at the bottom of the screen while the pack's stickers scroll behind it. */
+.publish-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 1rem;
-  padding: 0.75rem;
-  border: var(--line);
-  border-radius: var(--radius);
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 1rem -1rem -1rem;
+  padding: 0.75rem 1rem 1rem;
+  border-top: var(--line);
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
   background: var(--surface);
+}
+
+/* The message sits beside the button, and drops below it when there is no room. */
+#publish-status {
+  flex: 1 1 10rem;
+  margin: 0;
+}
+
+#picked li {
+  padding: 0.35rem;
+  border: var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--field);
 }
 
 .thumbnail {
@@ -784,6 +851,7 @@ dialog::backdrop {
   width: 100%;
   margin: 0.35rem 0;
   padding: 0.2rem;
+  background: var(--surface);
   text-align: center;
 }
 
@@ -800,9 +868,10 @@ dialog::backdrop {
 #picked li div:last-child button {
   flex: 1;
   min-width: 0;
+  min-height: 1.75rem;
   padding: 0.1rem;
-  border-radius: 0.5rem;
-  box-shadow: none;
+  border-color: transparent;
+  background: transparent;
 }
 
 #picked li div:last-child button:hover {
@@ -818,14 +887,14 @@ dialog::backdrop {
 }
 
 #picked li.drop-target {
+  border-color: var(--purple);
   background: var(--fill);
-  box-shadow: 4px 4px 0 var(--accent);
 }
 
 /* Ignoring the pointer lets the place under the picture be found. */
 .ghost {
   position: fixed;
-  z-index: 1;
+  z-index: 6;
   display: grid;
   place-items: center;
   aspect-ratio: 1;
@@ -834,14 +903,278 @@ dialog::backdrop {
   pointer-events: none;
 }
 
-@keyframes pop {
-  30% {
-    transform: scale(1.12, 0.88);
-  }
 
-  60% {
-    transform: scale(0.94, 1.08);
-  }
+/* =========================
+   Saved Packs
+   ========================= */
+
+#saved-list,
+#published-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+:is(#saved-list, #published-list) li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--field);
+}
+
+:is(#saved-list, #published-list) strong {
+  flex: 1 1 8rem;
+  overflow-wrap: anywhere;
+}
+
+#saved-list span {
+  color: var(--muted);
+}
+
+#saved-view h3 {
+  margin: 1rem 0 0;
+}
+
+.drafts-note {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* A tag on each row tells a draft in this browser from a pack on Telegram. */
+:is(#saved-list, #published-list) li:has(div)::before {
+  padding: 0 0.45rem;
+  border: 1px solid var(--muted);
+  border-radius: 1rem;
+  color: var(--muted);
+  content: 'Draft';
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.15rem;
+}
+
+#published-list li:has(div)::before {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+  content: 'Telegram';
+}
+
+:is(#saved-list, #published-list) div,
+dialog div {
+  display: flex;
+  gap: 0.5rem;
+}
+
+
+/* =========================
+   Editor
+   ========================= */
+
+/* The editor stays in view beside a long pack, and scrolls by itself when the window is short. */
+.editing {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+
+#edit-back {
+  display: none;
+}
+
+#edit-empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.75rem;
+  min-height: 20rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+#edit-empty p {
+  margin: 0;
+}
+
+#editor:not([hidden]) + #edit-empty {
+  display: none;
+}
+
+#edit-name {
+  margin: 0 0 0.5rem;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#trim canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 16rem;
+  margin: 0 auto;
+}
+
+/* The preview keeps one size for every sticker. The squares show which parts are see-through. */
+.preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: min(20rem, 38dvh);
+  border-radius: var(--radius);
+  background: conic-gradient(var(--soft) 25%, transparent 0 50%, var(--soft) 0 75%, transparent 0) 0 0 / 1.25rem 1.25rem var(--field);
+}
+
+.preview:has(canvas[hidden]) {
+  display: none;
+}
+
+/* The picture can be dragged around. The colour is for the line around the shape. */
+#editor canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  color: var(--accent);
+  cursor: move;
+  touch-action: none;
+}
+
+#trim canvas {
+  border: var(--line);
+  border-radius: var(--radius);
+}
+
+#trim fieldset,
+#editor fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Each shape is a chip. Its radio button stays for the keyboard and screen readers. */
+#editor fieldset label {
+  position: relative;
+  padding: 0.3rem 0.75rem;
+  border: var(--line);
+  border-radius: 2rem;
+  cursor: pointer;
+}
+
+#editor fieldset label:has(:checked) {
+  border-color: var(--purple);
+  background: var(--fill);
+}
+
+#editor fieldset label:has(:focus-visible) {
+  outline: 3px solid var(--purple);
+  outline-offset: 2px;
+}
+
+#editor fieldset input {
+  position: absolute;
+  opacity: 0;
+}
+
+#trim input[type='range'] {
+  width: 100%;
+}
+
+.slider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2rem;
+}
+
+.slider input {
+  flex: 1;
+  min-width: 0;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+#edit-span {
+  margin: 0.25rem 0;
+  color: var(--muted);
+}
+
+/* Apply and Cancel stay in reach, however far the editor has scrolled. */
+.editor-actions {
+  position: sticky;
+  bottom: -1rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0.75rem -1rem -1rem;
+  padding: 0.75rem 1rem 1rem;
+  background: var(--surface);
+}
+
+.editor-actions button:first-child {
+  border-color: transparent;
+  background: transparent;
+}
+
+.editor-actions p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.editor-actions p:empty {
+  display: none;
+}
+
+
+/* =========================
+   Dialogs and Menus
+   ========================= */
+
+dialog {
+  max-width: min(22rem, 100vw - 2rem);
+  padding: 1.25rem;
+  border: var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: 4px 4px 0 var(--shade);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+dialog p {
+  margin-top: 0;
+}
+
+#ask label:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+dialog div {
+  justify-content: flex-end;
+}
+
+dialog::backdrop {
+  background: rgb(10 9 23 / 0.55);
+}
+
+#trim {
+  width: 22rem;
 }
 
 /* The emoji picker floats above the page, beside the box that opened it. */
@@ -856,7 +1189,7 @@ dialog::backdrop {
   border: var(--line);
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: 5px 5px 0 var(--shade);
+  box-shadow: 4px 4px 0 var(--shade);
 }
 
 .emoji-picker:popover-open {
@@ -868,17 +1201,102 @@ dialog::backdrop {
 .emoji-picker button {
   padding: 0.2rem 0;
   border-color: transparent;
-  box-shadow: none;
   font-size: 1.35rem;
 }
 
-.emoji-picker button:hover {
-  background: var(--fill);
+.emoji-picker button[aria-pressed='true'] {
+  border-color: var(--purple);
+  background: var(--soft);
 }
 
-.emoji-picker button[aria-pressed='true'] {
-  border-color: var(--ink);
+/* The loading bar takes a box the size of the drop box, so nothing below it moves. */
+sakuga-progress {
+  --sk-progress-width: 100%;
+  width: 100%;
+  height: 8.5rem;
+  margin-top: 0.75rem;
+  padding: 0 1rem;
+  border-radius: var(--radius-panel);
   background: var(--soft);
+  pointer-events: none;
+}
+
+sakuga-progress::part(progress) {
+  max-width: 24rem;
+  margin: 0 auto;
+  padding-top: 2.25rem;
+}
+
+sakuga-progress::part(label) {
+  margin-top: 2.1rem;
+}
+
+/* In the small slot only the bar and its number are shown, side by side. */
+sakuga-progress.compact {
+  height: 2.75rem;
+  padding: 0 0.75rem;
+}
+
+sakuga-progress.compact::part(progress) {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 100%;
+  padding: 0;
+}
+
+sakuga-progress.compact::part(bar) {
+  flex: 1;
+  height: 1.25rem;
+  border-width: 2px;
+}
+
+sakuga-progress.compact::part(label) {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+/* While publishing it has a row of its own above the buttons. */
+.publish-bar sakuga-progress {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+
+/* =========================
+   Animations
+   ========================= */
+
+@keyframes rock {
+  0%,
+  100% {
+    rotate: -12deg;
+  }
+
+  50% {
+    rotate: 12deg;
+  }
+}
+
+@keyframes pop {
+  30% {
+    transform: scale(1.12, 0.88);
+  }
+
+  60% {
+    transform: scale(0.94, 1.08);
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+
+  70% {
+    transform: scale(1.08);
+  }
 }
 
 
@@ -886,9 +1304,172 @@ dialog::backdrop {
    Responsive
    ========================= */
 
-@media (max-width: 48rem) {
-  .workspace {
+/* Tablet: the editor slides over from the side when a sticker is opened. */
+@media (max-width: 60rem) {
+  .columns {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .editing {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 7;
+    width: min(24rem, 100%);
+    max-height: none;
+    border-width: 0 0 0 1px;
+    border-radius: var(--radius-panel) 0 0 var(--radius-panel);
+    box-shadow: -8px 0 2rem rgb(10 9 23 / 0.25);
+    overscroll-behavior: contain;
+  }
+
+  .editing:has(#editor[hidden]) {
+    display: none;
+  }
+
+  #edit-back {
+    display: block;
+  }
+}
+
+/* Phone: the editor fills the screen, and Publish is always in reach. */
+@media (max-width: 40rem) {
+  :root:has(#editor:not([hidden])) {
+    overflow: hidden;
+  }
+
+  h1 {
+    font-size: 1.25rem;
+  }
+
+  .logo {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  button {
+    min-height: 2.75rem;
+  }
+
+  #login {
+    padding-inline: 0.6rem;
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+
+  #login .long {
+    display: none;
+  }
+
+  #login.signed-in {
+    display: none;
+  }
+
+  #account {
+    display: grid;
+  }
+
+  .studio {
+    padding: 0.75rem 0.75rem calc(6rem + var(--safe-bottom));
+  }
+
+  .editing {
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    padding-bottom: calc(1rem + var(--safe-bottom));
+  }
+
+  .preview {
+    height: min(100vw - 2rem, 55dvh);
+  }
+
+  .view-head {
+    flex-wrap: wrap;
+  }
+
+  .pack-name {
+    flex-basis: 100%;
+  }
+
+  #count {
+    margin-right: auto;
+  }
+
+  /* The buttons have their own row, so Add appears without moving anything. */
+  #packs .view-head {
+    justify-content: flex-end;
+    row-gap: 0;
+  }
+
+  #packs .view-head h2 {
+    order: -2;
+  }
+
+  #packs .tally {
+    order: -1;
+    flex: 1;
+  }
+
+  #packs .view-head::after {
+    order: -1;
+    width: 100%;
+    content: '';
+  }
+
+  .editor-actions {
+    bottom: calc(-1rem - var(--safe-bottom));
+    padding-bottom: calc(1rem + var(--safe-bottom));
+  }
+
+  .stickers {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  #packs .view-head button {
+    padding-inline: 0.6rem;
+    white-space: nowrap;
+  }
+
+  /* Remove moves to the corner, so the two move buttons are wide enough to touch. */
+  #picked li div:last-child button {
+    min-height: 2.75rem;
+  }
+
+  #picked li div:last-child button:nth-child(2) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 1;
+    width: 2.25rem;
+    min-height: 2.25rem;
+    border-color: var(--border);
+    border-radius: 50%;
+    background: var(--surface);
+  }
+
+  .publish-bar {
+    position: fixed;
+    inset: auto 0 0;
+    margin: 0;
+    padding: 0.75rem 1rem calc(0.75rem + var(--safe-bottom));
+    border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+    box-shadow: 0 -4px 1rem rgb(10 9 23 / 0.15);
+  }
+
+  .publish-bar button {
+    flex: 1;
+  }
+
+  #publish-status {
+    flex-basis: 100%;
+  }
+
+}
+
+@media (max-width: 20rem) {
+  .stickers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

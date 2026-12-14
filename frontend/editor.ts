@@ -14,7 +14,7 @@ const margins = document.querySelector<HTMLInputElement>('#edit-margins')!;
 const trim = document.querySelector<HTMLDivElement>('#edit-trim')!;
 const [startSlider, endSlider] = trim.querySelectorAll('input');
 const span = document.querySelector<HTMLParagraphElement>('#edit-span')!;
-const [cancelButton, saveButton, downloadButton, resetButton] = panel.querySelectorAll('button');
+const [resetButton, downloadButton, cancelButton, saveButton] = panel.querySelectorAll('button');
 const status = document.querySelector<HTMLParagraphElement>('#edit-status')!;
 
 /* Each shape is drawn in a box 100 wide and high. */
@@ -137,8 +137,7 @@ function draw() {
 
   context.globalCompositeOperation = 'source-over';
   context.globalAlpha = 1;
-  context.lineWidth = 8;
-  context.setLineDash([16, 12]);
+  context.lineWidth = 6;
   context.stroke(outline);
 }
 
@@ -220,7 +219,8 @@ export async function openEditor(file: SavedFile, save: (blob: Blob) => Promise<
     reset();
   }
 
-  panel.scrollIntoView({ block: 'nearest' });
+  /* The panel stays where it is on screen, so only its own scroll goes back to the top. */
+  panel.parentElement!.scrollTop = 0;
 }
 
 async function edited() {

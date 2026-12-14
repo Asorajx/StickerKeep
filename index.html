@@ -7,7 +7,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'"
     />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>StickerKeep</title>
     <link rel="icon" href="/assets/icons/keepi-favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/frontend/style.css" />
@@ -21,87 +21,124 @@
         <h1>Sticker<span>Keep</span></h1>
       </div>
       <button id="login" type="button" hidden></button>
-      <button id="theme" type="button" aria-label="Dark theme"></button>
+      <button id="account" type="button" popovertarget="account-menu" aria-label="Account" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-5 4-7 8-7s7 2 8 7" /></svg>
+      </button>
+      <div id="account-menu" popover><button id="logout" type="button">Log out</button></div>
+      <sakuga-toggle id="theme" label="Dark theme"></sakuga-toggle>
     </header>
     <main class="studio">
       <div class="columns">
-        <div class="workspace">
-          <section aria-label="Sources">
-            <form id="import">
-              <sakuga-input id="link" label="Pack link" placeholder="t.me/addstickers/…"></sakuga-input>
-              <button type="submit">Import</button>
-            </form>
+        <div class="library">
+          <section class="sources" aria-label="Sources">
+            <div id="import-box">
+              <form id="import">
+                <sakuga-input id="link" label="Pack link" placeholder="t.me/addstickers/…"></sakuga-input>
+                <button class="primary" type="submit">Import</button>
+              </form>
+              <sakuga-dropzone id="dropzone" label="Drop or choose files" hint="WebP, GIF, WebM, PNG or JPEG"></sakuga-dropzone>
+              <input id="file" hidden type="file" accept="image/webp,image/png,image/jpeg,image/gif,video/webm" multiple aria-label="Sticker files" />
+            </div>
             <p id="status" role="status"></p>
-            <input id="file" type="file" accept="image/webp,image/png,image/jpeg,image/gif,video/webm" multiple aria-label="Sticker files" />
+            <!-- Asked when the link is a pack you can change. -->
+            <div id="choice" class="note-box" role="group" aria-labelledby="choice-text" hidden>
+              <p id="choice-text"></p>
+              <div>
+                <button id="edit-original" class="primary" type="button">Edit original pack</button>
+                <button id="import-copy" type="button">Import stickers</button>
+              </div>
+            </div>
             <p id="file-status" role="status"></p>
             <div id="packs"></div>
-            <div id="selection" hidden>
-              <button id="add-selected" type="button">Add to pack</button>
-            </div>
+            <button id="add-selected" class="primary" type="button" hidden>Add to pack</button>
           </section>
-          <section class="editing" aria-label="Editor">
-            <h2>Editor</h2>
-            <div id="editor" hidden>
-              <p id="edit-name"></p>
-              <canvas tabindex="0" role="img" aria-label="Edited sticker. Drag or use the arrow keys to move the picture."></canvas>
-              <fieldset aria-label="Shape">
-                <label><input type="radio" name="shape" value="original" /> Original</label>
-                <label><input type="radio" name="shape" value="square" /> Square</label>
-                <label><input type="radio" name="shape" value="rounded" /> Rounded</label>
-                <label><input type="radio" name="shape" value="circle" /> Circle</label>
-                <label><input type="radio" name="shape" value="heart" /> Heart</label>
-                <label><input type="radio" name="shape" value="star" /> Star</label>
-              </fieldset>
-              <label class="slider">Zoom <input id="edit-zoom" type="range" min="0.25" max="3" step="0.05" /></label>
-              <label class="check"><input id="edit-margins" type="checkbox" /> Remove margins</label>
-              <div id="edit-trim">
-                <label class="slider">Start <input type="range" /></label>
-                <label class="slider">End <input type="range" /></label>
-                <p id="edit-span"></p>
+          <section class="builder" aria-label="Your pack">
+            <div id="pack-view">
+              <div class="view-head">
+                <div class="pack-name">
+                  <h2>Your pack</h2>
+                  <div class="name-row">
+                    <sakuga-input id="title" label="Pack name" placeholder="Untitled pack"></sakuga-input>
+                    <label class="pencil" for="title" aria-hidden="true">✎</label>
+                  </div>
+                </div>
+                <p id="count" role="status">0 / 120</p>
+                <button id="show-saved" type="button">My packs</button>
               </div>
-              <div class="editor-actions">
-                <button type="button">Cancel</button>
-                <button type="button">Save</button>
-                <button type="button">Download</button>
-                <button type="button">Reset</button>
-                <p id="edit-status" role="status"></p>
+              <div id="editing-note" class="note-box" hidden>
+                <p><strong>Editing a published pack</strong> <a id="pack-link" target="_blank" rel="noopener noreferrer"></a></p>
+                <div>
+                  <button id="stop-editing" type="button">Stop editing</button>
+                  <button id="copy-pack" type="button">Copy to new pack</button>
+                </div>
+              </div>
+              <div class="pack-status">
+                <div id="keepi" aria-hidden="true"></div>
+                <div class="empty-note">
+                  <p class="note-none"><strong>Your pack is empty!</strong> <span class="needs-server">Import a Telegram sticker pack or upload your own stickers to get started.</span><span class="site-only">Upload your own stickers to get started.</span></p>
+                  <p class="note-some"><strong>Ready for some stickers?</strong> Pick stickers from your library to add them to your pack.</p>
+                  <p class="note-selected"><strong>Your stickers are ready!</strong> Press “Add to pack” to start building your collection.</p>
+                </div>
+              </div>
+              <ol id="picked" class="stickers"></ol>
+              <div class="publish-bar">
+                <button id="publish" class="primary" type="button">Publish</button>
+                <button id="save-pack" type="button">Save draft</button>
+                <p id="publish-status" role="status"></p>
               </div>
             </div>
-            <p id="edit-empty">Press ✎ on a sticker to edit it.</p>
+            <div id="saved-view" hidden>
+              <div class="view-head">
+                <h2>My packs</h2>
+                <button id="back" type="button">Back</button>
+              </div>
+              <button id="new-pack" type="button">New pack</button>
+              <h3>Local drafts</h3>
+              <p class="drafts-note">Kept only in this browser. Clearing its data may remove them.</p>
+              <ul id="saved-list"></ul>
+              <h3 id="published-heading">On Telegram</h3>
+              <p id="restore-note" class="drafts-note">Missing a published pack? Paste its link into the box at the top.</p>
+              <ul id="published-list"></ul>
+              <p id="saved-status" role="status"></p>
+            </div>
           </section>
         </div>
-        <section class="builder" aria-label="Your pack">
-          <div id="pack-view">
-            <div class="view-head">
-              <h2>Your pack</h2>
-              <button id="show-saved" type="button">Saved packs</button>
+        <section class="editing" aria-label="Editor">
+          <div class="view-head">
+            <button id="edit-back" type="button">‹ Back</button>
+            <h2>Editor</h2>
+          </div>
+          <div id="editor" hidden>
+            <p id="edit-name"></p>
+            <div class="preview">
+              <canvas tabindex="0" role="img" aria-label="Edited sticker. Drag or use the arrow keys to move the picture."></canvas>
             </div>
-            <sakuga-input id="title" label="Pack name" placeholder="Pack name"></sakuga-input>
-            <div class="pack-status">
-              <p id="count" role="status">0 / 120</p>
-              <div id="keepi" aria-hidden="true"></div>
+            <fieldset aria-label="Shape">
+              <label><input type="radio" name="shape" value="original" /> Original</label>
+              <label><input type="radio" name="shape" value="square" /> Square</label>
+              <label><input type="radio" name="shape" value="rounded" /> Rounded</label>
+              <label><input type="radio" name="shape" value="circle" /> Circle</label>
+              <label><input type="radio" name="shape" value="heart" /> Heart</label>
+              <label><input type="radio" name="shape" value="star" /> Star</label>
+            </fieldset>
+            <label class="slider">Zoom <input id="edit-zoom" type="range" min="0.25" max="3" step="0.05" /></label>
+            <label class="check"><input id="edit-margins" type="checkbox" /> Remove margins</label>
+            <div id="edit-trim">
+              <label class="slider">Start <input type="range" /></label>
+              <label class="slider">End <input type="range" /></label>
+              <p id="edit-span"></p>
             </div>
-            <ol id="picked" class="stickers"></ol>
-            <div class="publish-bar">
-              <button id="publish" type="button">Publish</button>
-              <button id="save-pack" type="button">Save</button>
-              <p id="publish-status" role="status"></p>
+            <div class="editor-actions">
+              <button type="button">Reset</button>
+              <button type="button">Download</button>
+              <button type="button">Cancel</button>
+              <button class="primary" type="button">Apply changes</button>
+              <p id="edit-status" role="status"></p>
             </div>
           </div>
-          <div id="saved-view" hidden>
-            <div class="view-head">
-              <h2>Saved packs</h2>
-              <button id="back" type="button">Back</button>
-            </div>
-            <button id="new-pack" type="button">New pack</button>
-            <ul id="saved-list"></ul>
-            <h3 id="published-heading">Published</h3>
-            <form id="add-published">
-              <sakuga-input id="published-link" label="Pack link" placeholder="Pack link"></sakuga-input>
-              <button type="submit">Add</button>
-            </form>
-            <ul id="published-list"></ul>
-            <p id="saved-status" role="status"></p>
+          <div id="edit-empty">
+            <img src="/assets/icons/keepi-favicon.svg" alt="" width="72" height="72" />
+            <p>Press ✎ on a sticker to edit it.</p>
           </div>
         </section>
       </div>
@@ -134,5 +171,6 @@
     <script type="module" src="/frontend/select.ts"></script>
     <script type="module" src="/frontend/login.ts"></script>
     <script type="module" src="/frontend/saved.ts"></script>
+    <script type="module" src="/frontend/layout.ts"></script>
   </body>
 </html>

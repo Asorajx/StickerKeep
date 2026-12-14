@@ -2,6 +2,7 @@ import { button, picked, render, sourceTile, stickerSection } from './builder';
 import { ask } from './dialog';
 import { readFiles, type SavedFile } from './draft';
 import { closeEditor, openEditor } from './editor';
+import { smoke } from './effects';
 import { store } from './storage';
 
 const packs = document.querySelector<HTMLDivElement>('#packs')!;
@@ -33,7 +34,7 @@ export function showFile(saved: SavedFile, source = URL.createObjectURL(saved.fi
   let section = packs.querySelector<HTMLElement>('[data-name="saved files"]');
 
   if (!section) {
-    section = stickerSection('saved files', 'Saved files');
+    section = stickerSection('saved files', 'Sticker library');
     packs.prepend(section);
   }
 
@@ -107,6 +108,7 @@ async function removeFile(id: string, name: string, tile: HTMLLIElement) {
 
   const section = tile.closest('section')!;
 
+  smoke(tile);
   tile.remove();
   closeEditor(id);
 
@@ -119,6 +121,6 @@ async function removeFile(id: string, name: string, tile: HTMLLIElement) {
 store('files', 'readonly', (files) => files.getAll())
   .then((records) => readFiles(records).forEach((file) => showFile(file)))
   .catch(() => {
-    status.textContent = 'Your saved files could not be read.';
+    status.textContent = 'Your sticker library could not be read.';
     status.classList.add('error');
   });

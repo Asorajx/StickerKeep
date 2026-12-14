@@ -5,8 +5,10 @@ import { decodeImage, decodeWebm } from './decode';
 import { encodeSticker } from './encode';
 import { fileId, keepFile, showFile } from './files';
 import { keepi } from './mascot/app';
+import { showProgress } from './progress';
 import { encodeStill } from './still';
 import { chooseLength } from './trim';
+import './vendor/sakuga-dropzone.js';
 
 /* The online version has no server, so it leaves out everything that needs Telegram. */
 document.documentElement.classList.toggle('site', import.meta.env.MODE === 'site');
@@ -90,6 +92,7 @@ let running = false;
 
 async function run() {
   const done = keepi.start();
+  const bar = showProgress('Converting', document.querySelector<HTMLElement>('#dropzone')!, true);
   let count = 0;
   let added = 0;
   let converted = 0;
@@ -101,6 +104,7 @@ async function run() {
   for (let file = waiting.shift(); file; file = waiting.shift()) {
     const total = ++count + waiting.length;
 
+    bar.set(count - 1, total);
     status.textContent = total > 1 ? `Converting ${count} / ${total}…` : 'Converting…';
 
     try {
@@ -120,6 +124,7 @@ async function run() {
 
   running = false;
   fileInput.disabled = false;
+  converted ? bar.finish() : bar.stop();
 
   /* The box is emptied, so the same file can be chosen again. */
   fileInput.value = '';
@@ -151,6 +156,9 @@ function addFiles(files: File[]) {
 }
 
 fileInput.addEventListener('change', () => addFiles([...(fileInput.files ?? [])]));
+
+/* The drawn box stands in for the file input. */
+document.querySelector('#dropzone')!.addEventListener('click', () => fileInput.click());
 
 
 /* =========================

@@ -1,9 +1,9 @@
 import { drafts, picked, render } from './builder';
 import { addAll, overlaps } from './draft';
+import { squash } from './effects';
 import { keepi } from './mascot/app';
 
 const packs = document.querySelector<HTMLDivElement>('#packs')!;
-const bar = document.querySelector<HTMLDivElement>('#selection')!;
 const addButton = document.querySelector<HTMLButtonElement>('#add-selected')!;
 const status = document.querySelector<HTMLParagraphElement>('#publish-status')!;
 
@@ -24,14 +24,36 @@ function mark(tile: Element, on: boolean) {
   }
 }
 
+/* The Add button stands beside the Select all of the first list with a selected sticker. */
+function place(count: number) {
+  const text = `Add ${count} to pack`;
+  const section = [...packs.querySelectorAll('section')].find((list) => tilesIn(list).some(isSelected));
+  const all = section?.querySelector('.select-all');
+
+  addButton.hidden = !count;
+
+  /* The button is inside a watched list, so only a real change is written. */
+  if (count && addButton.textContent !== text) {
+    addButton.textContent = text;
+  }
+
+  if (all && addButton.nextElementSibling !== all) {
+    all.before(addButton);
+  }
+}
+
 /* Keeps the Add button and each list's Select all button in step with the tiles. */
 function update() {
-  const count = selected().length;
-
-  bar.hidden = !count;
-  addButton.textContent = `Add ${count} to pack`;
+  place(selected().length);
 
   for (const section of packs.querySelectorAll('section')) {
+    const tally = section.querySelector('.tally')!;
+    const size = String(tilesIn(section).length);
+
+    if (tally.textContent !== size) {
+      tally.textContent = size;
+    }
+
     const all = section.querySelector('.select-all')!;
     const text = tilesIn(section).every(isSelected) ? 'Unselect all' : 'Select all';
 
@@ -45,6 +67,7 @@ function update() {
 
 function flip(tile: Element) {
   mark(tile, !isSelected(tile));
+  squash(tile);
   update();
 }
 
@@ -87,8 +110,11 @@ packs.addEventListener('keydown', (event) => {
 
 addButton.addEventListener('click', () => {
   const { added, left } = addAll(picked, selected().map((tile) => drafts.get(tile)!()));
+  /* The button hides, so a keyboard user is left on its list's Select all. */
+  const next = document.activeElement === addButton ? addButton.closest('section')?.querySelector<HTMLButtonElement>('.select-all') : null;
 
   clear();
+  next?.focus({ preventScroll: true });
   render();
   keepi.react(added ? 'happy' : 'annoyed');
 
@@ -101,7 +127,7 @@ addButton.addEventListener('click', () => {
 
 /* Clicking empty space clears the selection. */
 document.querySelector('[aria-label="Sources"]')!.addEventListener('click', (event) => {
-  if (!(event.target as Element).closest('button, input, sakuga-input, a, #selection')) {
+  if (!(event.target as Element).closest('button, input, sakuga-input, sakuga-dropzone, a, .view-head')) {
     clear();
   }
 });
@@ -122,7 +148,7 @@ let start: { x: number; y: number; before: Set<Element> } | null = null;
 let box: HTMLDivElement | null = null;
 
 packs.addEventListener('pointerdown', (event) => {
-  if (event.pointerType === 'mouse' && event.button === 0 && !(event.target as Element).closest('.delete-file, .edit-file, .select-all')) {
+  if (event.pointerType === 'mouse' && event.button === 0 && !(event.target as Element).closest('.delete-file, .edit-file, .view-head')) {
     /* With Ctrl held, the box adds to what is already selected. */
     start = { x: event.pageX, y: event.pageY, before: new Set(event.ctrlKey || event.metaKey ? selected() : []) };
   }

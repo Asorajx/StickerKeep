@@ -1,4 +1,5 @@
 import './vendor/sakuga-button.js';
+import './vendor/sakuga-pon.js';
 
 /* One number sets how big the drawn effects are. 1 is the library's own size. */
 type Look = Record<string, number | string>;
@@ -13,30 +14,78 @@ const { SakugaFX } = window as unknown as {
     shards(x: number, y: number, look: Look): void;
     puff(x: number, y: number, look: Look): void;
     sfx(word: string, x: number, y: number, look: Look): void;
+    kira(x: number, y: number, look: Look): void;
   };
 };
 
 SakugaFX.tune.fxScale = 0.6;
 
-/* Where the button is on the page. The file box is bigger than the button inside it. */
+/* Where the button is on the page. */
 function spot(button: Element) {
   const box = button.getBoundingClientRect();
 
-  if (!(button instanceof HTMLInputElement)) {
-    return { left: box.left + scrollX, top: box.top + scrollY, width: box.width, height: box.height };
+  return { left: box.left + scrollX, top: box.top + scrollY, width: box.width, height: box.height };
+}
+
+/* The middle of an element on the page. */
+function middle(element: Element) {
+  const { left, top, width, height } = spot(element);
+
+  return { x: left + width / 2, y: top + height / 2, width, height };
+}
+
+/* A tile squashes and stretches when it is picked. */
+export function squash(tile: Element) {
+  if (!SakugaFX.calm) {
+    tile.animate([{ scale: '1' }, { scale: '1.12 0.88', offset: 0.3 }, { scale: '0.94 1.08', offset: 0.6 }, { scale: '1' }], { duration: 200 });
+  }
+}
+
+/* A new sticker drops into its place in the pack. */
+export function land(item: Element) {
+  if (!SakugaFX.calm) {
+    item.animate([{ opacity: 0, translate: '0 -1.5rem', scale: '0.7' }, { opacity: 1, translate: '0 0.2rem', scale: '1.05', offset: 0.7 }, {}], { duration: 240, easing: 'ease-out' });
+  }
+}
+
+/* An imported pack arrives with a burst. */
+export function impact(heading: Element) {
+  const { x, y } = middle(heading);
+
+  SakugaFX.burst(x, y, { r: 70, spikes: 17, life: 0.5 });
+  SakugaFX.shards(x, y, { n: 10, speed: 240, size: 8, life: 0.8, arc: 6.28, grav: 300 });
+}
+
+let popped = 0;
+
+/* A sticker lands in the pack. Quick picks share one word, so they do not pile up. */
+export function pop(tile: Element) {
+  const { x, y, height } = middle(tile);
+
+  if (performance.now() - popped < 500) {
+    return;
   }
 
-  const style = getComputedStyle(button);
-  const inner = getComputedStyle(button, '::file-selector-button');
-  const width = parseFloat(inner.width) || 100;
-  const height = parseFloat(inner.height) || 36;
+  popped = performance.now();
+  SakugaFX.sfx('pon', x, y - height / 2, { size: 90, rot: -0.1, life: 0.5 });
+}
 
-  return {
-    left: box.left + scrollX + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft),
-    top: box.top + scrollY + (box.height - height) / 2,
-    width,
-    height,
-  };
+/* A sticker leaves in a puff of smoke. */
+export function smoke(tile: Element) {
+  const { x, y, width } = middle(tile);
+
+  for (const side of [-1, 1]) {
+    SakugaFX.puff(x + (side * width) / 4, y, { size: width / 7, n: 5, vx: side * 40, vy: -20, life: 0.6 });
+  }
+}
+
+/* A pack is saved with a few sparkles. */
+export function sparkle(button: Element) {
+  const { x, y, width } = middle(button);
+
+  for (const [dx, dy, size] of [[-0.7, -0.6, 12], [0.8, -0.8, 18], [0.9, 0.5, 9]]) {
+    SakugaFX.kira(x + dx * width, y + dy * 36, { r: size, life: 0.8 });
+  }
 }
 
 function burst({ left, top, width, height }: ReturnType<typeof spot>) {
@@ -62,7 +111,7 @@ function burst({ left, top, width, height }: ReturnType<typeof spot>) {
 
 /* The button itself squashes flat, flashes, then springs up tall. */
 function bounce(button: Element) {
-  if (button instanceof HTMLInputElement || SakugaFX.calm) {
+  if (SakugaFX.calm) {
     return;
   }
 
@@ -79,9 +128,9 @@ function bounce(button: Element) {
   );
 }
 
-const PRESSABLE = 'button:not([data-id], #theme), input[type="file"]';
+const PRESSABLE = 'button.primary';
 
-/* Every button bursts when pressed. Stickers and the theme button have effects of their own. */
+/* The main buttons burst when pressed. Stickers have effects of their own. */
 /* It listens first, so a button is measured before its click hides or removes it. */
 document.addEventListener(
   'click',

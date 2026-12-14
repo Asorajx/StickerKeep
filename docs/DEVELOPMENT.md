@@ -15,10 +15,12 @@ If PowerShell blocks npm, use `npm.cmd` instead of `npm`.
 ## Commands
 
 ```bash
-npm run dev      # start the development server and the local server
-npm run build    # type-check and build
-npm run preview  # serve the built pages
-npm test         # unit tests
+npm run dev        # start the development server and the local server
+npm run build      # type-check and build
+npm run build:site # build the website without importing and publishing
+npm start          # run the server, using the variables already set
+npm run preview    # serve the built pages
+npm test           # unit tests
 ```
 
 ## Folders
@@ -30,11 +32,11 @@ npm test         # unit tests
 | `assets/icons/` | Keepi's drawing, and the still one for the logo and tab |
 | `frontend/mascot/` | Keepi's moods, styles and preview page code |
 | `frontend/vendor/` | Third-party code, with its licence |
-| `backend/` | Local server, Telegram requests and pack publishing |
+| `backend/` | Server, log in, Telegram requests and pack publishing |
 | `shared/` | Sticker limits, file type checks and pack links |
 | `tests/` | Unit tests |
 | `poc/` | Script and test stickers for trying Telegram's behaviour |
-| `docs/` | Documentation |
+| `docs/` | Documentation and its screenshot |
 
 ## Licence notices
 
@@ -42,7 +44,7 @@ Update `assets/licenses/THIRD_PARTY_LICENSES.txt` when software that ships with 
 
 ## Pages
 
-- `index.html` is the app. It converts files, imports Telegram packs and publishes a pack. Importing and publishing need the local server.
+- `index.html` is the app. It converts files, imports Telegram packs and publishes a pack. Importing and publishing need the server.
 - `keepi.html` previews the mascot's moods and colours. It is served by `npm run dev` and is not part of the build.
 
 ## Local server
@@ -82,17 +84,7 @@ npm run dev -- --host 127.0.0.1
 
 ## Online version
 
-The online version is a plain website with no server. It converts, edits, downloads and saves packs, and leaves out importing and publishing.
-
-```powershell
-npm run build:site
-```
-
-The result is in `dist`. `render.yaml` holds the settings for hosting it on Render as a static site.
-
-### With importing and publishing
-
-The server can also run online, where it gives out the website too. It only starts there with log in set up.
+The server can run online, where it gives out the website too. Anyone can convert and edit there, and importing and publishing need a log in. It only starts online with log in set up.
 
 1. On Render, create a **Web Service** from this repository, with these commands:
 
@@ -109,7 +101,21 @@ npm start
 
 Render gives the server its address. Set `APP_URL` only for your own domain.
 
-Each account is limited to 600 reads and 10 changes a minute.
+Each account is limited to 600 reads and 10 changes a minute. A free Render service sleeps when unused, so the first visit after that is slow.
+
+### Changing bots
+
+A pack can only be changed by the bot that made it. To use another bot, change `BOT_TOKEN`, `LOGIN_ID` and `LOGIN_SECRET`, and add the redirect URI to the new bot. Packs made by the old bot can no longer be changed, so delete any you do not want first.
+
+### Without a server
+
+The website can also be built without importing and publishing, as a static site:
+
+```powershell
+npm run build:site
+```
+
+The result is in `dist`. `render.yaml` holds the settings for hosting it on Render.
 
 ## Telegram tests
 

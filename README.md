@@ -1,31 +1,26 @@
+<img src="assets/icons/keepi-favicon.svg" alt="" width="64">
+
 # StickerKeep
 
-StickerKeep turns moving stickers, GIFs, short videos and still pictures into Telegram stickers, in your browser.
+StickerKeep is a web app for making Telegram stickers and packs. It turns moving stickers, GIFs, short videos and still pictures into Telegram stickers in your browser, and brings them together with stickers from other packs to publish as your own.
 
-It is being built into a sticker studio that brings stickers from several sources together and publishes them as your own Telegram pack. On one page, it assembles a pack from the stickers in Telegram packs you import by link and from your own files, then publishes it as a new pack. A published pack can be changed or deleted later.
+![The StickerKeep page](docs/images/stickerkeep.png)
 
 ## Features
 
-- Converts an animated WebP, GIF or WebM to a video sticker that meets Telegram's limits
-- Keeps transparency and frame timing
-- Trims or speeds up animations longer than 3 seconds
-- Edits your files by moving, zooming, trimming, removing empty margins or cutting them to a shape, and downloads them
-- Resizes a PNG, JPEG, WebP or one-frame GIF picture into a still sticker
-- Takes several files at once, chosen or dragged onto the page
-- Converts on your computer, without uploading the file
-- Imports Telegram packs by link and previews their stickers, using a local server and your own bot
-- Picks stickers from several packs and your own files, reorders them and sets their emojis from a built-in picker
-- Keeps your converted files in your browser until you delete them
-- Adds several stickers at once, with Ctrl + click, a selection box or Select all
-- Saves packs in your browser when you press Save, and lists them to open or delete
-- Publishes the pack to Telegram through your bot, and carries on if publishing stops part way
-- Changes the stickers, order, emojis and name of a pack you published, or deletes it from Telegram
-- Has a mascot, Keepi, who reacts as you import, convert and pick stickers
-- Has a cartoon style, with light and dark themes that follow your system until you pick one
+- Converts animated WebP, GIF and WebM files to video stickers, and pictures to still stickers, without uploading them
+- Keeps transparency and frame timing, and trims or speeds up animations longer than 3 seconds
+- An editor that moves, zooms, trims, removes empty margins and cuts to shapes
+- Imports Telegram packs by link, to pick stickers from several packs and your own files
+- Publishes the pack to Telegram, and lets you update or delete it later
+- Keeps your converted files and local drafts in your browser
+- A mascot, Keepi, with light and dark themes
 
-## Online version
+## Live demo
 
-The website version converts, edits, downloads and saves packs in your browser. Importing and publishing need the app running on your own computer.
+Use StickerKeep in your browser at [stickerkeep.onrender.com](https://stickerkeep.onrender.com/). The first visit can take a minute while the free server wakes.
+
+Anyone can convert, edit, download and save stickers. Importing and publishing need a Telegram log in, open only to the owner and invited accounts.
 
 ## Running from source
 
@@ -36,12 +31,20 @@ npm install
 npm run dev
 ```
 
-Importing and publishing need your own Telegram bot. See [Development](docs/DEVELOPMENT.md#local-server).
+Importing and publishing also need your own Telegram bot. See [Development](docs/DEVELOPMENT.md#local-server).
 
-StickerKeep is built with TypeScript, Vite and Mediabunny. The animated text boxes come from [Sakuga VFX](https://github.com/finktheartist/sakuga-vfx) (MIT). Their licences are in [assets/licenses](assets/licenses/THIRD_PARTY_LICENSES.txt).
+StickerKeep is built with TypeScript, Vite, Node.js and Mediabunny. The animated controls come from [Sakuga VFX](https://github.com/finktheartist/sakuga-vfx) (MIT). Their licences are in [assets/licenses](assets/licenses/THIRD_PARTY_LICENSES.txt).
 
 ## Documentation
 
 - [Development](docs/DEVELOPMENT.md)
 - [Telegram tests](poc/README.md)
 - [Project report](docs/P08-stickerkeep.md)
+
+## Feedback
+
+Report a bug or suggest a feature on [GitHub Issues](https://github.com/Asorajx/StickerKeep/issues).
+
+## Not affiliated with Telegram
+
+StickerKeep is an independent project. It isn't affiliated with, endorsed by or sponsored by Telegram. Only publish stickers you have the right to share.

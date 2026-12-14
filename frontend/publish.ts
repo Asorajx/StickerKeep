@@ -1,10 +1,11 @@
 import type { PackInfo } from '../shared/pack';
 import { NOT_RUNNING, picked } from './builder';
 import { keepi } from './mascot/app';
+import { showProgress } from './progress';
 import { gone, keep, published } from './saved';
 
 /* The parts that change the pack. The status stays outside, so it is still read out. */
-const locked = document.querySelectorAll<HTMLElement>('.columns > :not(.builder), #show-saved, #title, #picked, #save-pack');
+const locked = document.querySelectorAll<HTMLElement>('.sources, .editing, #editing-note, #show-saved, #title, #picked, #save-pack');
 const title = document.querySelector<HTMLElement & { value: string }>('#title')!;
 const button = document.querySelector<HTMLButtonElement>('#publish')!;
 const status = document.querySelector<HTMLParagraphElement>('#publish-status')!;
@@ -38,7 +39,7 @@ async function remoteIds(name: string) {
 }
 
 /* Sends the pack and follows the reply, one line for each step. Returns the pack's name and sticker ids. */
-async function send(path: string, body: string, doing: string, stopped: string) {
+async function send(path: string, body: string, doing: string, stopped: string, bar: ReturnType<typeof showProgress>) {
   const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }).catch(() => null);
 
   if (!response?.ok) {
@@ -66,6 +67,7 @@ async function send(path: string, body: string, doing: string, stopped: string) 
       }
 
       status.textContent = `${doing} ${done} / ${total}…`;
+      bar.set(done, total);
     }
   }
 
@@ -100,6 +102,7 @@ async function publish() {
   const doing = updating ? 'Updating' : 'Publishing';
 
   status.textContent = `${doing}…`;
+  const bar = showProgress(doing, button);
 
   try {
     const there = updating ? await remoteIds(updating) : new Set<string>();
@@ -125,7 +128,8 @@ async function publish() {
       body = { link: last.link, title: name, stickers };
     }
 
-    const sent = await send(updating ? '/api/update' : '/api/publish', JSON.stringify(body), doing, `${doing} stopped. Press ${updating ? 'Update' : 'Publish'} again to carry on.`);
+    const sent = await send(updating ? '/api/update' : '/api/publish', JSON.stringify(body), doing, `${doing} stopped. Press ${updating ? 'Update pack' : 'Publish'} again to carry on.`, bar);
+    bar.finish();
 
     last = { pack: '', link: '' };
     await keep(sent.name, sent.ids);
@@ -137,6 +141,7 @@ async function publish() {
     status.append(link);
     keepi.react('published');
   } catch (error) {
+    bar.stop();
     fail(error instanceof Error ? error.message : `${doing} failed.`);
   } finally {
     locked.forEach((part) => (part.inert = false));

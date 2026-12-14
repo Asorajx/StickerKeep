@@ -1,8 +1,8 @@
-import { MAX_TITLE, parsePackName } from '../shared/pack';
+import { MAX_TITLE, parsePackName, type PackInfo } from '../shared/pack';
 import { button, NOT_RUNNING, picked, render } from './builder';
 import { ask } from './dialog';
 import { add, describeSaved, fingerprint, parseEmojis, pickSaved, readSaved, toSaved, type SavedPack } from './draft';
-import './effects';
+import { sparkle } from './effects';
 import { keepi } from './mascot/app';
 import { readPack } from './packs';
 import { store } from './storage';
@@ -13,10 +13,12 @@ const saveButton = document.querySelector<HTMLButtonElement>('#save-pack')!;
 const status = document.querySelector<HTMLParagraphElement>('#publish-status')!;
 const packView = document.querySelector<HTMLDivElement>('#pack-view')!;
 const savedView = document.querySelector<HTMLDivElement>('#saved-view')!;
+const showButton = document.querySelector<HTMLButtonElement>('#show-saved')!;
+const backButton = document.querySelector<HTMLButtonElement>('#back')!;
 const list = document.querySelector<HTMLUListElement>('#saved-list')!;
 const publishButton = document.querySelector<HTMLButtonElement>('#publish')!;
-const addForm = document.querySelector<HTMLFormElement>('#add-published')!;
-const addInput = document.querySelector<HTMLElement & { value: string }>('#published-link')!;
+const editingNote = document.querySelector<HTMLDivElement>('#editing-note')!;
+const packLink = document.querySelector<HTMLAnchorElement>('#pack-link')!;
 const publishedList = document.querySelector<HTMLUListElement>('#published-list')!;
 const savedStatus = document.querySelector<HTMLParagraphElement>('#saved-status')!;
 
@@ -38,7 +40,8 @@ interface Published {
   title: string;
 }
 
-const unsaved = () => Boolean(picked.length) && fingerprint(title.value, picked) !== kept;
+/* A published pack with every sticker removed still counts as a change. */
+const unsaved = () => Boolean(picked.length || published) && fingerprint(title.value, picked) !== kept;
 
 
 /* =========================
@@ -91,7 +94,7 @@ function writeList(packs: Published[]) {
 }
 
 /* The newest first, each once. */
-const listPack = (name: string, title: string) => writeList([{ name, title }, ...readList().filter((pack) => pack.name !== name)]);
+export const listPack = (name: string, title: string) => writeList([{ name, title }, ...readList().filter((pack) => pack.name !== name)]);
 
 
 /* =========================
@@ -100,7 +103,10 @@ const listPack = (name: string, title: string) => writeList([{ name, title }, ..
 
 function target(name: string) {
   published = name;
-  publishButton.textContent = name ? 'Update' : 'Publish';
+  publishButton.textContent = name ? 'Update pack' : 'Publish';
+  editingNote.hidden = !name;
+  packLink.textContent = name && `t.me/addstickers/${name}`;
+  packLink.href = `https://t.me/addstickers/${name}`;
 }
 
 function say(message: string, error = false) {
@@ -148,10 +154,11 @@ async function save() {
     await write(current || crypto.randomUUID());
   } catch {
     keepi.react('confused');
-    return say('The pack could not be saved.', true);
+    return say('The draft could not be saved.', true);
   }
 
-  say('Saved.');
+  say('Draft saved.');
+  sparkle(saveButton);
   keepi.react('happy');
 }
 
@@ -167,24 +174,49 @@ export async function keep(name: string, ids: string[]) {
   });
   target(name);
   listPack(name, title.value.trim().slice(0, MAX_TITLE));
+  /* What is now on Telegram is not lost by leaving it. */
+  kept = fingerprint(title.value, picked);
 
-  /* A saved pack remembers where it went. */
+  /* A draft remembers where it went. */
   if (current) {
-    await write(current).catch(() => say('The pack could not be saved.', true));
+    await write(current).catch(() => say('The draft could not be saved.', true));
   }
 }
 
 
 /* =========================
-   Saved Packs
+   My Packs
    ========================= */
 
 /* Another pack replaces the one on screen, so unsaved changes are asked about first. */
 async function open(id: string, pack?: SavedPack) {
-  if (!unsaved() || (await ask('Discard unsaved changes?', 'Discard'))) {
+  const go = !unsaved() || (await ask('Discard unsaved changes?', 'Discard'));
+
+  if (go) {
     load(id, pack);
     remember(id);
+    showButton.focus({ preventScroll: true });
   }
+
+  return go;
+}
+
+/* Opens your published pack as it is on Telegram now. It opens as a new draft, so a saved one with your own files is never written over. */
+export function editPack(pack: PackInfo) {
+  const stickers = pack.stickers.map(({ emoji, ...sticker }, position) => ({ ...sticker, pack: pack.name, position, remote: sticker.id, emoji: parseEmojis(emoji) }));
+
+  return open('', { version: 1, title: pack.title, stickers, published: pack.name });
+}
+
+/* The same stickers and name, as a pack of its own. The published one is left as it is. */
+function copyPack() {
+  picked.forEach((sticker) => (sticker.remote = undefined));
+  target('');
+  current = '';
+  kept = '';
+  remember('');
+  say('');
+  publishButton.focus({ preventScroll: true });
 }
 
 async function remove({ id, pack }: Entry) {
@@ -195,7 +227,7 @@ async function remove({ id, pack }: Entry) {
   try {
     await store('packs', 'readwrite', (packs) => packs.delete(id));
   } catch {
-    return note('The pack could not be deleted.');
+    return note('The draft could not be deleted.');
   }
 
   /* The pack stays on screen, but it now counts as unsaved. */
@@ -254,11 +286,7 @@ async function edit({ name }: Published) {
   warn('');
 
   try {
-    const pack = await readOwn(name);
-    const stickers = pack.stickers.map(({ emoji, ...sticker }, position) => ({ ...sticker, pack: pack.name, position, remote: sticker.id, emoji: parseEmojis(emoji) }));
-
-    /* It opens as a new pack, so a saved copy with your own files is never written over. */
-    await open('', { version: 1, title: pack.title, stickers, published: pack.name });
+    await editPack(await readOwn(name));
   } catch (error) {
     warn(error instanceof Error ? error.message : 'The pack could not be opened.');
   }
@@ -310,29 +338,10 @@ function publishedRow(pack: Published) {
 
 const showPublished = () => publishedList.replaceChildren(...readList().map(publishedRow));
 
-/* For a pack published before it could be listed. */
-async function addPublished() {
-  const name = parsePackName(addInput.value);
-
-  if (!name) {
-    return warn('This is not a sticker pack link.');
-  }
-
-  warn('');
-
-  try {
-    const pack = await readOwn(name);
-
-    listPack(pack.name, pack.title);
-    addInput.value = '';
-    showPublished();
-  } catch (error) {
-    warn(error instanceof Error ? error.message : 'The pack could not be added.');
-  }
-}
-
 async function showSaved() {
   show(savedView);
+  /* The button that was pressed is now hidden, so focus moves into the new view. */
+  backButton.focus({ preventScroll: true });
   showPublished();
   warn('');
 
@@ -342,10 +351,10 @@ async function showSaved() {
     if (entries.length) {
       list.replaceChildren(...entries.map(row));
     } else {
-      note('No saved packs.');
+      note('No local drafts.');
     }
   } catch {
-    note('Your saved packs could not be read.');
+    note('Your local drafts could not be read.');
   }
 }
 
@@ -368,13 +377,13 @@ async function restore() {
    ========================= */
 
 saveButton.addEventListener('click', save);
-addInput.addEventListener('keydown', (event) => event.key === 'Enter' && addForm.requestSubmit());
-addForm.addEventListener('submit', (event) => {
-  event.preventDefault();
-  addPublished();
+document.querySelector('#stop-editing')!.addEventListener('click', () => open(''));
+document.querySelector('#copy-pack')!.addEventListener('click', copyPack);
+showButton.addEventListener('click', showSaved);
+backButton.addEventListener('click', () => {
+  show(packView);
+  showButton.focus({ preventScroll: true });
 });
-document.querySelector('#show-saved')!.addEventListener('click', showSaved);
-document.querySelector('#back')!.addEventListener('click', () => show(packView));
 document.querySelector('#new-pack')!.addEventListener('click', () => open(''));
 
 for (const type of ['click', 'input']) {
@@ -384,8 +393,8 @@ for (const type of ['click', 'input']) {
       show(packView);
     }
 
-    /* "Saved" is cleared as soon as the pack no longer matches. */
-    if (status.textContent === 'Saved.' && fingerprint(title.value, picked) !== kept) {
+    /* "Draft saved" is cleared as soon as the pack no longer matches. */
+    if (status.textContent === 'Draft saved.' && fingerprint(title.value, picked) !== kept) {
       say('');
     }
   });
