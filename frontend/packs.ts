@@ -1,7 +1,8 @@
 import { MAX_TITLE, parsePackName, type PackInfo } from '../shared/pack';
-import { NOT_RUNNING, render, sourceTile, stickerSection } from './builder';
+import { button as tileButton, NOT_RUNNING, render, sourceTile, stickerSection } from './builder';
 import { parseEmojis } from './draft';
 import './effects';
+import { editCopy } from './files';
 import { keepi } from './mascot/app';
 import './vendor/sakuga-input.js';
 
@@ -23,11 +24,38 @@ export async function readPack(name: string): Promise<PackInfo> {
   return data;
 }
 
+/* The preview of a video or still sticker is the sticker itself, so it can be edited. */
+async function editSticker(pack: PackInfo, position: number) {
+  const { id, format } = pack.stickers[position];
+  const response = await fetch(`/api/packs/${pack.name}/${position}?${id}`).catch(() => null);
+
+  if (!response?.ok) {
+    status.textContent = 'This sticker could not be opened.';
+    status.classList.add('error');
+    return;
+  }
+
+  /* The link is shorter than the title. The bot's name and a person's mark are left off. */
+  const short = pack.name.replace(/(_[0-9a-f]{6})?_by_\w+$/i, '');
+
+  await editCopy(`${short} ${position + 1}`, await response.blob(), format === 'static');
+}
+
 function tile(pack: PackInfo, position: number) {
   const { emoji, ...sticker } = pack.stickers[position];
 
   /* Read on each use, so typing a new emoji in your pack never changes the source. */
-  return sourceTile(() => ({ ...sticker, pack: pack.name, position, emoji: parseEmojis(emoji) }));
+  const item = sourceTile(() => ({ ...sticker, pack: pack.name, position, emoji: parseEmojis(emoji) }));
+
+  /* A TGS sticker is a drawing the editor cannot open. */
+  if (sticker.format !== 'animated') {
+    const edit = tileButton('✎', `Edit sticker ${position + 1}`, () => editSticker(pack, position));
+
+    edit.className = 'edit-file';
+    item.append(edit);
+  }
+
+  return item;
 }
 
 /* Importing a pack again replaces its earlier copy. */

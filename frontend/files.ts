@@ -49,6 +49,20 @@ export function showFile(saved: SavedFile, source = URL.createObjectURL(saved.fi
 
 export const keepFile = (file: SavedFile) => store('files', 'readwrite', (files) => files.put(file, file.id));
 
+/* Keeps a sticker copied from a pack with your files, and opens it in the editor. */
+export async function editCopy(name: string, file: Blob, still: boolean) {
+  const saved = { id: await fileId(file), name, file, still, savedAt: Date.now() };
+
+  if (showFile(saved)) {
+    await keepFile(saved).catch(() => {
+      status.textContent = `${name} could not be saved.`;
+      status.classList.add('error');
+    });
+  }
+
+  packs.querySelector<HTMLButtonElement>(`[data-id="${saved.id}"] ~ .edit-file`)!.click();
+}
+
 /* The edited sticker takes the old one's place. It has its own id, so your pack counts as changed. */
 async function replaceFile(old: SavedFile, file: Blob, tile: HTMLLIElement) {
   const saved = { ...old, id: await fileId(file), file };
